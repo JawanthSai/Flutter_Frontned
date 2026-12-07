@@ -178,14 +178,6 @@ export const AndhraPradeshMapBackground: React.FC<
               <stop offset="100%" stopColor="#f472b6" stopOpacity="0.9" />
             </linearGradient>
 
-            <filter id="apGlow" x="-25%" y="-25%" width="150%" height="150%">
-              <feGaussianBlur stdDeviation="7" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-
             <radialGradient id="bayOfBengalGlow" cx="76%" cy="55%" r="48%">
               <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.22" />
               <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0" />
@@ -200,9 +192,9 @@ export const AndhraPradeshMapBackground: React.FC<
             d={AP_STATE_PATH}
             fill="none"
             stroke="#38bdf8"
-            strokeOpacity="0.22"
-            strokeWidth="16"
-            filter="url(#apGlow)"
+            strokeOpacity="0.18"
+            strokeWidth="12"
+            strokeLinejoin="round"
           />
 
           {/* Main Andhra Pradesh landmass */}
@@ -224,7 +216,6 @@ export const AndhraPradeshMapBackground: React.FC<
             strokeLinecap="round"
             strokeDasharray="110 1850"
             className="ap-perimeter-runner"
-            filter="url(#apGlow)"
           />
 
           {/* Internal region curves (Rayalaseema / Coastal / North Andhra) */}
@@ -335,7 +326,6 @@ export const AndhraPradeshMapBackground: React.FC<
                   fill={isSelected ? '#ffffff' : dist.color}
                   stroke="#0f172a"
                   strokeWidth="1.5"
-                  filter={isSelected || dist.hub ? 'url(#apGlow)' : undefined}
                 />
 
                 {/* Issue count badge on map */}

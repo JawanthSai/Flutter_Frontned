@@ -4,12 +4,10 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
+  Globe2,
   Lock,
   Mail,
-  MapPin,
   Phone,
-  ShieldCheck,
   Sparkles,
   User,
   UserPlus
@@ -18,11 +16,12 @@ import { DEMO_USER } from '../data/demoData';
 import { UI_COPY } from '../data/i18n';
 import { Language, LocationSelection, UserProfile } from '../types/civic';
 import { ChainedLocationPicker } from './ChainedLocationPicker';
-import { Badge, Button, Card, Input, Switch } from './ui';
+import { Avatar, Badge, Button, Checkbox, Input } from './ui';
 
 interface AuthScreensProps {
   mode: 'login' | 'register';
   language: Language;
+  onToggleLanguage: () => void;
   onSwitchMode: (mode: 'login' | 'register') => void;
   onLoginSuccess: (user: UserProfile, rememberMe: boolean) => void;
   onDistrictHighlight: (districtId: string) => void;
@@ -40,8 +39,7 @@ const ACCOUNTS_KEY = 'sv_demo_accounts_v1';
 function loadStoredAccounts(): StoredAccount[] {
   try {
     const raw = localStorage.getItem(ACCOUNTS_KEY);
-    if (!raw) return [];
-    return JSON.parse(raw) as StoredAccount[];
+    return raw ? (JSON.parse(raw) as StoredAccount[]) : [];
   } catch {
     return [];
   }
@@ -52,12 +50,9 @@ function saveStoredAccount(account: StoredAccount) {
     const existing = loadStoredAccounts().filter(
       (a) => a.email.toLowerCase() !== account.email.toLowerCase()
     );
-    localStorage.setItem(
-      ACCOUNTS_KEY,
-      JSON.stringify([account, ...existing])
-    );
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([account, ...existing]));
   } catch {
-    // Ignore storage quota issues in demo mode
+    // Ignore storage errors
   }
 }
 
@@ -72,6 +67,7 @@ function nameFromEmail(email: string): string {
 export const AuthScreens: React.FC<AuthScreensProps> = ({
   mode,
   language,
+  onToggleLanguage,
   onSwitchMode,
   onLoginSuccess,
   onDistrictHighlight,
@@ -166,7 +162,6 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
       return;
     }
 
-    // Demo login for any valid email + password entered by the end user
     const isDefaultDemo =
       trimmedEmail.toLowerCase() === (DEMO_USER.email || '').toLowerCase();
     const userProfile: UserProfile = isDefaultDemo
@@ -330,388 +325,426 @@ export const AuthScreens: React.FC<AuthScreensProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 items-center gap-8 pt-4 lg:grid-cols-12">
-      <div className="space-y-5 lg:col-span-6">
-        <Badge color="info" variant="soft" className="rounded-full px-3 py-1.5">
-          <Sparkles className="size-3.5" />
-          <span>
-            {language === 'te'
-              ? 'ఆంధ్రప్రదేశ్ పౌర సేవా పోర్టల్ · యానిమేటెడ్ మ్యాప్'
-              : 'Andhra Pradesh Civic Portal · Animated Live Map'}
-          </span>
-        </Badge>
+    <main className="relative z-10 flex min-h-screen w-full">
+      {/* Left Stage: Tailux SignInV2 style over unobstructed Animated AP Map */}
+      <div className="relative hidden flex-1 flex-col justify-between p-8 lg:flex xl:p-12">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Avatar name="AP" size={11} initialColor="primary" />
+            <div>
+              <p className="text-lg font-bold tracking-tight text-white">
+                {t.appName}
+              </p>
+              <p className="text-xs text-dark-200">{t.tagline}</p>
+            </div>
+          </div>
 
-        <div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-            {t.appName}
-          </h1>
-          <p className="mt-2 text-lg font-semibold text-secondary-lighter">
-            {t.tagline}
-          </p>
+          <Badge color="info" variant="soft" className="rounded-full px-3 py-1">
+            <Sparkles className="size-3.5" />
+            <span>
+              {language === 'te'
+                ? 'లైవ్ యానిమేటెడ్ ఆంధ్రప్రదేశ్ మ్యాప్'
+                : 'Live Animated Andhra Pradesh Map'}
+            </span>
+          </Badge>
         </div>
 
-        <p className="max-w-xl text-sm leading-6 text-dark-100">
-          {language === 'te'
-            ? 'మీ ఈమెయిల్ ఐడి మరియు పాస్‌వర్డ్‌తో లాగిన్ అయ్యి మీ గ్రామం లేదా పట్టణంలోని ప్రజా సమస్యలను నమోదు చేయండి, ట్రాక్ చేయండి.'
-            : 'Sign in with your Email ID and password to report rural or urban civic issues across Andhra Pradesh, follow official resolution timelines, and explore live district activity.'}
-        </p>
-
-        <div className="flex flex-wrap gap-2.5">
-          <Badge color="primary" variant="outlined" className="px-3 py-1.5">
-            <MapPin className="size-3.5" /> 26 Districts · Rural & Urban
-          </Badge>
-          <Badge color="success" variant="outlined" className="px-3 py-1.5">
-            <ShieldCheck className="size-3.5" /> Email Auth & Official Timeline
-          </Badge>
+        {/* Bottom subtle overlay so the glowing AP Map stays completely clear in the center */}
+        <div className="max-w-md rounded-xl border border-dark-450/60 bg-dark-800/75 p-4 backdrop-blur-md">
+          <p className="text-xs font-semibold tracking-wider text-info-lighter uppercase">
+            {language === 'te'
+              ? '26 జిల్లాలు · గ్రామీణ & పట్టణ పౌర వేదిక'
+              : '26 Districts · Rural & Urban Civic Portal'}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-dark-100">
+            {language === 'te'
+              ? 'మీ ఈమెయిల్ ఐడి & పాస్‌వర్డ్‌తో లాగిన్ అయ్యి ప్రజా సమస్యలను నమోదు చేయండి మరియు అధికారిక పరిష్కార పురోగతిని ట్రాక్ చేయండి.'
+              : 'Sign in with your Email ID & password to report civic issues, route automatically to Mandal or Municipal authorities, and track real-time timelines.'}
+          </p>
         </div>
       </div>
 
-      <Card className="p-6 lg:col-span-6">
-        {mode === 'login' ? (
-          <div className="space-y-4">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-bold text-white">{t.loginTitle}</h2>
-                <p className="mt-1 text-xs text-dark-200">{t.loginSubtitle}</p>
+      {/* Right Panel: Tailux SignInV2 Auth Sidebar */}
+      <div className="flex w-full flex-col justify-between border-l border-dark-600/80 bg-dark-750/92 px-6 py-6 backdrop-blur-xl sm:px-10 lg:max-w-[460px]">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 lg:hidden">
+            <Avatar name="AP" size={8} initialColor="primary" />
+            <span className="text-sm font-bold text-white">{t.appName}</span>
+          </div>
+          <div className="ml-auto flex items-center gap-2 pr-6">
+            <Button
+              color="neutral"
+              variant="outlined"
+              className="px-2.5 py-1 text-xs"
+              onClick={onToggleLanguage}
+            >
+              <Globe2 className="size-3.5" />
+              <span>{language === 'en' ? 'తెలుగు' : 'English'}</span>
+            </Button>
+          </div>
+        </div>
+
+        <div className="mx-auto flex w-full max-w-sm grow flex-col justify-center py-6">
+          {mode === 'login' ? (
+            <>
+              <div className="text-center">
+                <h2 className="text-2xl font-bold text-dark-50">
+                  {language === 'te' ? 'తిరిగి స్వాగతం' : 'Welcome Back'}
+                </h2>
+                <p className="mt-1 text-xs text-dark-300">{t.loginSubtitle}</p>
               </div>
-              <KeyRound className="size-5 shrink-0 text-info-lighter" />
-            </div>
 
-            {/* Login Method Tabs: Email & Password (default) vs Mobile OTP */}
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-dark-450/70 bg-dark-800/75 p-1">
-              <Button
-                variant={loginMethod === 'email' ? 'filled' : 'flat'}
-                color={loginMethod === 'email' ? 'primary' : 'neutral'}
-                className="py-1.5 text-xs"
-                onClick={() => {
-                  setLoginMethod('email');
-                  setErrors({});
-                }}
-              >
-                <Mail className="size-3.5" />
-                <span>{t.emailTab}</span>
-              </Button>
-              <Button
-                variant={loginMethod === 'otp' ? 'filled' : 'flat'}
-                color={loginMethod === 'otp' ? 'primary' : 'neutral'}
-                className="py-1.5 text-xs"
-                onClick={() => {
-                  setLoginMethod('otp');
-                  setErrors({});
-                }}
-              >
-                <Phone className="size-3.5" />
-                <span>{t.otpTab}</span>
-              </Button>
-            </div>
+              {/* Clean Tailux Segmented Switch */}
+              <div className="mt-6 grid grid-cols-2 gap-1.5 rounded-lg border border-dark-500 bg-dark-900 p-1">
+                <Button
+                  variant={loginMethod === 'email' ? 'filled' : 'flat'}
+                  color={loginMethod === 'email' ? 'primary' : 'neutral'}
+                  className="py-1.5 text-xs"
+                  onClick={() => {
+                    setLoginMethod('email');
+                    setErrors({});
+                  }}
+                >
+                  <Mail className="size-3.5" />
+                  <span>{t.emailTab}</span>
+                </Button>
+                <Button
+                  variant={loginMethod === 'otp' ? 'filled' : 'flat'}
+                  color={loginMethod === 'otp' ? 'primary' : 'neutral'}
+                  className="py-1.5 text-xs"
+                  onClick={() => {
+                    setLoginMethod('otp');
+                    setErrors({});
+                  }}
+                >
+                  <Phone className="size-3.5" />
+                  <span>{t.otpTab}</span>
+                </Button>
+              </div>
 
-            {loginMethod === 'email' ? (
-              forgotOpen ? (
-                <form onSubmit={handleSendResetLink} className="space-y-4">
-                  <Input
-                    label={t.emailLabel}
-                    type="email"
-                    prefix={<Mail className="size-4" />}
-                    placeholder="you@example.com"
-                    value={resetEmail}
-                    onChange={(e) => setResetEmail(e.target.value)}
-                  />
-                  <div className="flex gap-2">
-                    <Button type="submit" color="primary" isGlow className="flex-1">
-                      {language === 'te'
-                        ? 'రీసెట్ లింక్ పంపండి'
-                        : 'Send Reset Link'}
-                    </Button>
-                    <Button
-                      color="neutral"
-                      variant="outlined"
-                      onClick={() => setForgotOpen(false)}
-                    >
-                      {language === 'te' ? 'రద్దు' : 'Back'}
-                    </Button>
-                  </div>
-                </form>
-              ) : (
-                <form onSubmit={handleEmailLogin} className="space-y-4">
-                  <Input
-                    label={t.emailLabel}
-                    type="email"
-                    autoComplete="email"
-                    prefix={<Mail className="size-4" />}
-                    placeholder="name@example.com"
-                    value={email}
-                    error={errors.email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
+              {loginMethod === 'email' ? (
+                forgotOpen ? (
+                  <form onSubmit={handleSendResetLink} className="mt-6 space-y-4">
+                    <Input
+                      unstyled
+                      label={t.emailLabel}
+                      type="email"
+                      prefix={<Mail className="size-4.5" />}
+                      className="rounded-lg bg-dark-900 px-3 py-2.5 text-dark-50 transition-colors placeholder:text-dark-300 focus:ring-2 focus:ring-primary-500/60"
+                      placeholder="you@example.com"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        type="submit"
+                        color="primary"
+                        className="h-10 flex-1"
+                      >
+                        {language === 'te'
+                          ? 'రీసెట్ లింక్ పంపండి'
+                          : 'Send Reset Link'}
+                      </Button>
+                      <Button
+                        color="neutral"
+                        variant="outlined"
+                        onClick={() => setForgotOpen(false)}
+                      >
+                        {language === 'te' ? 'వెనుకకు' : 'Back'}
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <form onSubmit={handleEmailLogin} className="mt-6 space-y-4">
+                    <Input
+                      unstyled
+                      label={t.emailLabel}
+                      type="email"
+                      autoComplete="email"
+                      prefix={<Mail className="size-4.5" />}
+                      className="rounded-lg bg-dark-900 px-3 py-2.5 text-dark-50 transition-colors placeholder:text-dark-300 focus:ring-2 focus:ring-primary-500/60"
+                      placeholder="name@example.com"
+                      value={email}
+                      error={errors.email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
 
-                  <Input
-                    label={t.passwordLabel}
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    prefix={<Lock className="size-4" />}
-                    suffix={
+                    <Input
+                      unstyled
+                      label={t.passwordLabel}
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      prefix={<Lock className="size-4.5" />}
+                      suffix={
+                        <button
+                          type="button"
+                          aria-label="Toggle password visibility"
+                          className="pointer-events-auto text-dark-300 hover:text-white"
+                          onClick={() => setShowPassword((v) => !v)}
+                        >
+                          {showPassword ? (
+                            <EyeOff className="size-4" />
+                          ) : (
+                            <Eye className="size-4" />
+                          )}
+                        </button>
+                      }
+                      className="rounded-lg bg-dark-900 px-3 py-2.5 text-dark-50 transition-colors placeholder:text-dark-300 focus:ring-2 focus:ring-primary-500/60"
+                      placeholder="Enter Password"
+                      value={password}
+                      error={errors.password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <Checkbox
+                        checked={rememberMe}
+                        color="primary"
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        label={t.rememberMe}
+                      />
                       <button
                         type="button"
-                        aria-label="Toggle password visibility"
-                        className="pointer-events-auto text-dark-300 hover:text-white"
-                        onClick={() => setShowPassword((v) => !v)}
+                        className="text-xs text-dark-300 transition-colors hover:text-dark-50"
+                        onClick={() => {
+                          setResetEmail(email);
+                          setForgotOpen(true);
+                        }}
                       >
-                        {showPassword ? (
-                          <EyeOff className="size-4" />
-                        ) : (
-                          <Eye className="size-4" />
-                        )}
+                        {t.forgotPassword}
                       </button>
-                    }
-                    placeholder="••••••••"
-                    value={password}
-                    error={errors.password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
+                    </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Switch
-                      checked={rememberMe}
-                      color="primary"
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      label={<span className="text-xs">{t.rememberMe}</span>}
-                    />
-                    <button
-                      type="button"
-                      className="text-xs font-semibold text-info-lighter hover:underline"
-                      onClick={() => {
-                        setResetEmail(email);
-                        setForgotOpen(true);
-                      }}
-                    >
-                      {t.forgotPassword}
-                    </button>
-                  </div>
-
-                  <div className="flex flex-col gap-2.5 pt-1">
                     <Button
                       type="submit"
                       color="primary"
                       isGlow
-                      className="w-full py-2.5"
+                      className="mt-2 h-10 w-full"
                     >
                       <span>{t.signIn}</span>
                       <ArrowRight className="size-4" />
                     </Button>
+                  </form>
+                )
+              ) : (
+                <form
+                  onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}
+                  className="mt-6 space-y-4"
+                >
+                  <Input
+                    unstyled
+                    label={t.mobileLabel}
+                    type="tel"
+                    maxLength={10}
+                    prefix={
+                      <span className="text-xs font-bold text-dark-200">+91</span>
+                    }
+                    className="rounded-lg bg-dark-900 px-3 py-2.5 text-dark-50 transition-colors placeholder:text-dark-300 focus:ring-2 focus:ring-primary-500/60"
+                    value={phone}
+                    error={errors.phone}
+                    onChange={(e) =>
+                      setPhone(e.target.value.replace(/[^0-9]/g, ''))
+                    }
+                    placeholder="8328427659"
+                  />
 
-                    <Button
-                      color="secondary"
-                      variant="soft"
-                      className="w-full py-2 text-xs"
-                      onClick={handleFillDemoAccount}
-                    >
-                      <Sparkles className="size-3.5" />
-                      <span>{t.demoQuickLogin}</span>
-                    </Button>
-
-                    <Button
-                      color="neutral"
-                      variant="outlined"
-                      className="w-full py-2"
-                      onClick={() => {
-                        setErrors({});
-                        onSwitchMode('register');
-                      }}
-                    >
-                      <UserPlus className="size-4" />
-                      <span>{t.register}</span>
-                    </Button>
-                  </div>
-                </form>
-              )
-            ) : (
-              <form
-                onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}
-                className="space-y-4"
-              >
-                <Input
-                  label={t.mobileLabel}
-                  type="tel"
-                  maxLength={10}
-                  prefix={
-                    <span className="text-xs font-bold text-dark-100">+91</span>
-                  }
-                  value={phone}
-                  error={errors.phone}
-                  onChange={(e) =>
-                    setPhone(e.target.value.replace(/[^0-9]/g, ''))
-                  }
-                  placeholder="8328427659"
-                />
-
-                {otpSent && (
-                  <div className="space-y-2">
-                    <Input
-                      label={
-                        language === 'te'
-                          ? 'OTP నమోదు చేయండి (డెమో: 456789)'
-                          : 'Enter 6-Digit OTP (Demo: 456789)'
-                      }
-                      maxLength={6}
-                      value={otp}
-                      onChange={(e) =>
-                        setOtp(e.target.value.replace(/[^0-9]/g, ''))
-                      }
-                      placeholder="456789"
-                    />
-                    <div className="flex items-center gap-1.5 text-xs text-success-lighter">
-                      <CheckCircle2 className="size-3.5" />
-                      <span>
-                        {language === 'te'
-                          ? 'మీ మొబైల్‌కు డెమో OTP పంపబడింది'
-                          : 'Demo OTP sent to your mobile.'}
-                      </span>
+                  {otpSent && (
+                    <div className="space-y-1.5">
+                      <Input
+                        unstyled
+                        label={
+                          language === 'te'
+                            ? 'OTP నమోదు చేయండి (డెమో: 456789)'
+                            : 'Enter 6-Digit OTP (Demo: 456789)'
+                        }
+                        maxLength={6}
+                        className="rounded-lg bg-dark-900 px-3 py-2.5 text-dark-50 transition-colors placeholder:text-dark-300 focus:ring-2 focus:ring-primary-500/60"
+                        value={otp}
+                        onChange={(e) =>
+                          setOtp(e.target.value.replace(/[^0-9]/g, ''))
+                        }
+                        placeholder="456789"
+                      />
+                      <div className="flex items-center gap-1.5 text-xs text-success-lighter">
+                        <CheckCircle2 className="size-3.5" />
+                        <span>
+                          {language === 'te'
+                            ? 'మీ మొబైల్‌కు డెమో OTP పంపబడింది'
+                            : 'Demo OTP sent to your mobile.'}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                <div className="flex flex-col gap-2.5 pt-1">
                   <Button
                     type="submit"
                     color="primary"
                     isGlow
-                    className="w-full py-2.5"
+                    className="h-10 w-full"
                   >
                     <span>{otpSent ? t.verifyOtp : t.sendOtp}</span>
                     <ArrowRight className="size-4" />
                   </Button>
+                </form>
+              )}
 
-                  <Button
-                    color="neutral"
-                    variant="outlined"
-                    className="w-full py-2"
-                    onClick={() => onSwitchMode('register')}
-                  >
-                    <UserPlus className="size-4" />
-                    <span>{t.register}</span>
-                  </Button>
-                </div>
-              </form>
-            )}
-          </div>
-        ) : (
-          <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-bold text-white">{t.register}</h2>
-                <p className="mt-1 text-xs text-dark-200">
+              <div className="mt-4 text-center text-xs">
+                <span className="text-dark-300">
+                  {language === 'te' ? 'ఖాతా లేదా?' : "Don't have an account?"}{' '}
+                </span>
+                <button
+                  type="button"
+                  className="font-semibold text-primary-400 transition-colors hover:text-primary-300"
+                  onClick={() => {
+                    setErrors({});
+                    onSwitchMode('register');
+                  }}
+                >
+                  {t.register}
+                </button>
+              </div>
+
+              <div className="my-5 flex items-center text-[11px] text-dark-300">
+                <div className="h-px flex-1 bg-dark-500" />
+                <span className="mx-3">OR</span>
+                <div className="h-px flex-1 bg-dark-500" />
+              </div>
+
+              <Button
+                color="neutral"
+                variant="outlined"
+                className="h-10 w-full text-xs"
+                onClick={handleFillDemoAccount}
+              >
+                <Sparkles className="size-3.5 text-secondary-lighter" />
+                <span>{t.demoQuickLogin}</span>
+              </Button>
+            </>
+          ) : (
+            <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
+              <div className="text-center">
+                <h2 className="text-xl font-bold text-dark-50">{t.register}</h2>
+                <p className="mt-0.5 text-xs text-dark-300">
                   {language === 'te'
                     ? 'మీ ఈమెయిల్, పాస్‌వర్డ్ మరియు ప్రాంత వివరాలు నమోదు చేయండి'
                     : 'Set up your Email ID, password, and Rural/Urban location'}
                 </p>
               </div>
-              <UserPlus className="size-5 shrink-0 text-secondary-lighter" />
-            </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input
+                  unstyled
+                  label={t.fullName}
+                  prefix={<User className="size-4" />}
+                  className="rounded-lg bg-dark-900 px-3 py-2 text-dark-50 focus:ring-2 focus:ring-primary-500/60"
+                  placeholder={language === 'te' ? 'ఉదా: K.J' : 'e.g. Jaswanth'}
+                  value={fullName}
+                  error={errors.fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+                <Input
+                  unstyled
+                  label={t.mobileLabel}
+                  type="tel"
+                  maxLength={10}
+                  prefix={
+                    <span className="text-xs font-bold text-dark-200">+91</span>
+                  }
+                  className="rounded-lg bg-dark-900 px-3 py-2 text-dark-50 focus:ring-2 focus:ring-primary-500/60"
+                  placeholder="9876543210"
+                  value={regPhone}
+                  onChange={(e) =>
+                    setRegPhone(e.target.value.replace(/[^0-9]/g, ''))
+                  }
+                />
+              </div>
+
               <Input
-                label={t.fullName}
-                prefix={<User className="size-4" />}
-                placeholder={language === 'te' ? 'ఉదా: K.J' : 'e.g. Jaswanth'}
-                value={fullName}
-                error={errors.fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                unstyled
+                label={t.emailLabel}
+                type="email"
+                prefix={<Mail className="size-4" />}
+                className="rounded-lg bg-dark-900 px-3 py-2 text-dark-50 focus:ring-2 focus:ring-primary-500/60"
+                placeholder="you@example.com"
+                value={regEmail}
+                error={errors.email}
+                onChange={(e) => setRegEmail(e.target.value)}
               />
-              <Input
-                label={t.mobileLabel}
-                type="tel"
-                maxLength={10}
-                prefix={
-                  <span className="text-xs font-bold text-dark-100">+91</span>
-                }
-                placeholder="9876543210"
-                value={regPhone}
-                onChange={(e) =>
-                  setRegPhone(e.target.value.replace(/[^0-9]/g, ''))
-                }
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input
+                  unstyled
+                  label={t.passwordLabel}
+                  type={showRegPassword ? 'text' : 'password'}
+                  prefix={<Lock className="size-4" />}
+                  suffix={
+                    <button
+                      type="button"
+                      className="pointer-events-auto text-dark-300 hover:text-white"
+                      onClick={() => setShowRegPassword((v) => !v)}
+                    >
+                      {showRegPassword ? (
+                        <EyeOff className="size-4" />
+                      ) : (
+                        <Eye className="size-4" />
+                      )}
+                    </button>
+                  }
+                  className="rounded-lg bg-dark-900 px-3 py-2 text-dark-50 focus:ring-2 focus:ring-primary-500/60"
+                  placeholder="Min 6 chars"
+                  value={regPassword}
+                  error={errors.password}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                />
+                <Input
+                  unstyled
+                  label={t.confirmPasswordLabel}
+                  type={showRegPassword ? 'text' : 'password'}
+                  prefix={<Lock className="size-4" />}
+                  className="rounded-lg bg-dark-900 px-3 py-2 text-dark-50 focus:ring-2 focus:ring-primary-500/60"
+                  placeholder="Confirm"
+                  value={confirmPassword}
+                  error={errors.confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                />
+              </div>
+
+              <ChainedLocationPicker
+                language={language}
+                value={regLocation}
+                onChange={setRegLocation}
+                onDistrictHighlight={onDistrictHighlight}
               />
-            </div>
 
-            <Input
-              label={t.emailLabel}
-              type="email"
-              prefix={<Mail className="size-4" />}
-              placeholder="you@example.com"
-              value={regEmail}
-              error={errors.email}
-              onChange={(e) => setRegEmail(e.target.value)}
-            />
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Input
-                label={t.passwordLabel}
-                type={showRegPassword ? 'text' : 'password'}
-                prefix={<Lock className="size-4" />}
-                suffix={
-                  <button
-                    type="button"
-                    aria-label="Toggle password visibility"
-                    className="pointer-events-auto text-dark-300 hover:text-white"
-                    onClick={() => setShowRegPassword((v) => !v)}
-                  >
-                    {showRegPassword ? (
-                      <EyeOff className="size-4" />
-                    ) : (
-                      <Eye className="size-4" />
-                    )}
-                  </button>
-                }
-                placeholder="Min 6 chars"
-                value={regPassword}
-                error={errors.password}
-                onChange={(e) => setRegPassword(e.target.value)}
-              />
-              <Input
-                label={t.confirmPasswordLabel}
-                type={showRegPassword ? 'text' : 'password'}
-                prefix={<Lock className="size-4" />}
-                placeholder="Re-enter password"
-                value={confirmPassword}
-                error={errors.confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-            </div>
-
-            <ChainedLocationPicker
-              language={language}
-              value={regLocation}
-              onChange={setRegLocation}
-              onDistrictHighlight={onDistrictHighlight}
-            />
-
-            <p className="text-xs text-dark-300">
-              {language === 'te'
-                ? 'గమనిక: వినియోగదారులు 18+ సంవత్సరాలు నిండి ఉండాలి మరియు ఇతరుల తరపున సమస్యలు వారి అనుమతితో మాత్రమే నమోదు చేయాలి.'
-                : 'Note: Users must be 18+ and report third-party issues only with that person’s consent.'}
-            </p>
-
-            <div className="flex flex-col gap-2">
-              <Button type="submit" color="primary" isGlow className="w-full py-2.5">
+              <Button type="submit" color="primary" isGlow className="h-10 w-full">
+                <UserPlus className="size-4" />
                 <span>{t.completeRegistration}</span>
-                <ArrowRight className="size-4" />
               </Button>
-              <Button
-                color="neutral"
-                variant="flat"
-                className="w-full"
-                onClick={() => {
-                  setErrors({});
-                  onSwitchMode('login');
-                }}
-              >
-                {language === 'te'
-                  ? 'ఇప్పటికే ఖాతా ఉందా? సైన్ ఇన్ చేయండి'
-                  : 'Already have an account? Sign In'}
-              </Button>
-            </div>
-          </form>
-        )}
-      </Card>
-    </div>
+
+              <div className="text-center text-xs">
+                <button
+                  type="button"
+                  className="font-semibold text-primary-400 hover:text-primary-300"
+                  onClick={() => {
+                    setErrors({});
+                    onSwitchMode('login');
+                  }}
+                >
+                  {language === 'te'
+                    ? 'ఇప్పటికే ఖాతా ఉందా? సైన్ ఇన్ చేయండి'
+                    : 'Already have an account? Sign In'}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        <div className="flex justify-center text-xs text-dark-300">
+          <span>Privacy Notice</span>
+          <div className="mx-2.5 my-0.5 w-px bg-dark-500" />
+          <span>Terms of Service</span>
+        </div>
+      </div>
+    </main>
   );
 };
