@@ -1,0 +1,448 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --font-sans:
+    Inter, "Noto Sans Telugu", ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-soft:
+    rgba(145, 158, 171, 0.2) 0px 0px 2px 0px,
+    rgba(145, 158, 171, 0.12) 0px 12px 24px -4px;
+  --shadow-soft-dark: 0 18px 42px -12px rgb(3 7 18 / 65%);
+
+  --color-this-lighter: var(--this-lighter);
+  --color-this-light: var(--this-light);
+  --color-this: var(--this);
+  --color-this-darker: var(--this-darker);
+
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+
+  --color-secondary-lighter: #ff75df;
+  --color-secondary-light: #ff2ecf;
+  --color-secondary: #e000ad;
+  --color-secondary-darker: #b8008c;
+
+  --color-info-lighter: var(--color-sky-400);
+  --color-info-light: var(--color-sky-500);
+  --color-info: var(--color-sky-600);
+  --color-info-darker: var(--color-sky-700);
+
+  --color-success-lighter: var(--color-emerald-400);
+  --color-success-light: var(--color-emerald-500);
+  --color-success: var(--color-emerald-600);
+  --color-success-darker: var(--color-emerald-700);
+
+  --color-warning-lighter: #ffba42;
+  --color-warning-light: #ffa71a;
+  --color-warning: #f59200;
+  --color-warning-darker: #db7c00;
+
+  --color-error-lighter: #ff8a5c;
+  --color-error-light: #ff6933;
+  --color-error: #ff4f1a;
+  --color-error-darker: #e52e00;
+
+  --color-gray-150: #e9eef5;
+
+  --color-dark-50: #dde5f5;
+  --color-dark-100: #b4bfd9;
+  --color-dark-200: #9eaac4;
+  --color-dark-300: #6c7c9e;
+  --color-dark-400: #3d4e70;
+  --color-dark-450: #293859;
+  --color-dark-500: #1e2b47;
+  --color-dark-600: #1a2640;
+  --color-dark-700: #101a2e;
+  --color-dark-750: #0f1729;
+  --color-dark-800: #0c1221;
+  --color-dark-900: #050a16;
+
+  --color-primary-50: var(--color-indigo-50);
+  --color-primary-100: var(--color-indigo-100);
+  --color-primary-200: var(--color-indigo-200);
+  --color-primary-300: var(--color-indigo-300);
+  --color-primary-400: var(--color-indigo-400);
+  --color-primary-500: var(--color-indigo-500);
+  --color-primary-600: var(--color-indigo-600);
+  --color-primary-700: var(--color-indigo-700);
+  --color-primary-800: var(--color-indigo-800);
+  --color-primary-900: var(--color-indigo-900);
+  --color-primary-950: var(--color-indigo-950);
+}
+
+/* Tailux Color Variant Tokens */
+.this\:primary {
+  --this-lighter: var(--color-primary-400);
+  --this-light: var(--color-primary-500);
+  --this: var(--color-primary-600);
+  --this-darker: var(--color-primary-700);
+}
+
+.this\:secondary {
+  --this-lighter: var(--color-secondary-lighter);
+  --this-light: var(--color-secondary-light);
+  --this: var(--color-secondary);
+  --this-darker: var(--color-secondary-darker);
+}
+
+.this\:info {
+  --this-lighter: var(--color-info-lighter);
+  --this-light: var(--color-info-light);
+  --this: var(--color-info);
+  --this-darker: var(--color-info-darker);
+}
+
+.this\:success {
+  --this-lighter: var(--color-success-lighter);
+  --this-light: var(--color-success-light);
+  --this: var(--color-success);
+  --this-darker: var(--color-success-darker);
+}
+
+.this\:warning {
+  --this-lighter: var(--color-warning-lighter);
+  --this-light: var(--color-warning-light);
+  --this: var(--color-warning);
+  --this-darker: var(--color-warning-darker);
+}
+
+.this\:error {
+  --this-lighter: var(--color-error-lighter);
+  --this-light: var(--color-error-light);
+  --this: var(--color-error);
+  --this-darker: var(--color-error-darker);
+}
+
+@layer base {
+  html {
+    @apply h-full [--surface-1:var(--color-dark-500)] [--surface-2:var(--color-dark-600)] [--surface-3:var(--color-dark-700)] [-webkit-tap-highlight-color:transparent] [text-rendering:optimizeLegibility];
+  }
+
+  html.dark {
+    @apply [color-scheme:dark];
+  }
+
+  body {
+    @apply min-h-full bg-dark-900 font-sans text-sm leading-5 text-dark-50 antialiased;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply rounded-lg px-4 py-2 text-sm disabled:opacity-70 dark:disabled:opacity-60;
+  }
+
+  .btn-base {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 text-center font-medium tracking-wide outline-hidden transition-all duration-200 focus:outline-hidden disabled:pointer-events-none disabled:select-none;
+  }
+
+  .badge-base {
+    @apply inline-flex items-center justify-center gap-1 align-baseline font-medium leading-none tracking-wide;
+  }
+
+  .badge {
+    @apply rounded-md px-2.5 py-1 text-xs;
+  }
+
+  .avatar-display {
+    @apply rounded-full text-base;
+  }
+
+  .avatar-image {
+    @apply object-cover object-center;
+  }
+
+  .input-root,
+  .input-wrapper {
+    @apply flex flex-col;
+  }
+
+  .form-input-base,
+  .form-textarea-base {
+    @apply block w-full appearance-none bg-transparent tracking-wide outline-hidden transition-colors duration-200 ease-in-out placeholder:font-light focus:outline-hidden disabled:select-none;
+  }
+
+  .form-input,
+  .form-textarea {
+    @apply rounded-lg border border-transparent px-3 py-2 text-start text-sm text-gray-800 placeholder:font-light placeholder:text-gray-600 dark:text-dark-50 dark:placeholder:text-dark-300;
+  }
+
+  .form-textarea {
+    @apply resize-none;
+  }
+
+  .form-select-base {
+    @apply block w-full appearance-none tracking-wide outline-hidden transition-colors duration-200 ease-in-out focus:outline-hidden disabled:select-none;
+  }
+
+  .form-select {
+    @apply rounded-lg border border-transparent bg-(--bg-color) px-3 py-2 text-start text-sm text-gray-800 [--bg-color:transparent] dark:text-dark-50;
+  }
+
+  .form-switch {
+    @apply relative inline-block h-5 w-10 shrink-0 cursor-pointer select-none appearance-none overflow-hidden rounded-full outline-hidden transition-all duration-200 ease-in-out [--thumb-border:2px] before:absolute before:left-(--thumb-border) before:top-(--thumb-border) before:h-[calc(100%-var(--thumb-border)*2)] before:w-[calc((100%/2)-(var(--thumb-border)*2))] before:rounded-full before:transition-all before:duration-200 before:ease-in-out checked:before:translate-x-[calc(100%+(var(--thumb-border)*2))];
+  }
+
+  .progress-rail {
+    @apply relative flex h-2 w-full overflow-hidden rounded-full [--p-from:translateX(-100%)] [--p-to:translateX(0)];
+  }
+
+  .progress.is-active::before {
+    @apply absolute inset-0 rounded-sm bg-white content-[''];
+    animation: progress-active 2s cubic-bezier(0.55, 0.2, 0.3, 0.67) infinite;
+  }
+
+  .timeline {
+    @apply [--timeline-line-width:1px] [--timeline-point-size:.75rem];
+  }
+
+  .timeline-item {
+    @apply relative flex flex-1 pb-6;
+  }
+
+  .timeline-item-content-wrappper {
+    @apply flex-1 pl-4 sm:pl-6;
+  }
+
+  .timeline-item-point {
+    @apply m-0 h-(--timeline-point-size) w-(--timeline-point-size);
+  }
+
+  .timeline-item::before {
+    @apply absolute inset-x-0 top-(--timeline-point-size) bottom-0 w-(--timeline-line-width) translate-x-[calc((var(--timeline-point-size)/2)-(var(--timeline-line-width)/2))] content-[''];
+  }
+
+  .timeline-item:not(:last-child)::before {
+    @apply bg-gray-300 dark:bg-dark-400;
+  }
+
+  .timeline-item:last-child {
+    @apply pb-0;
+  }
+
+  .timeline-item:last-child::before {
+    @apply bg-linear-to-b from-gray-300 to-transparent dark:from-dark-400;
+  }
+}
+
+@keyframes progress-active {
+  0% {
+    opacity: 0.5;
+    transform: var(--p-from);
+  }
+  100% {
+    opacity: 0;
+    transform: var(--p-to);
+  }
+}
+
+/* =========================================
+   Animated Andhra Pradesh Map Background
+   ========================================= */
+.ap-map-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 75% 32%, rgba(56, 189, 248, 0.17), transparent 46%),
+    radial-gradient(circle at 22% 72%, rgba(224, 0, 173, 0.16), transparent 48%),
+    linear-gradient(135deg, #050a16 0%, #0f1729 52%, #080d1d 100%);
+}
+
+.ap-map-backdrop.ap-map-interactive {
+  pointer-events: auto;
+  z-index: 5;
+}
+
+.ap-particle-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ap-grid-overlay {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at center, black 40%, transparent 95%);
+  animation: gridDrift 28s linear infinite;
+}
+
+@keyframes gridDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(48px, 48px, 0);
+  }
+}
+
+.ap-svg-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1rem;
+  opacity: 0.92;
+  transition: transform 0.6s ease, opacity 0.4s ease;
+}
+
+.ap-map-interactive .ap-svg-stage {
+  opacity: 1;
+  transform: scale(1.03);
+}
+
+.ap-svg-map {
+  width: min(1150px, 98vw);
+  height: min(820px, 88vh);
+  overflow: visible;
+}
+
+.ap-state-silhouette {
+  animation: stateBreathe 7s ease-in-out infinite;
+}
+
+@keyframes stateBreathe {
+  0%,
+  100% {
+    fill-opacity: 0.78;
+  }
+  50% {
+    fill-opacity: 0.94;
+  }
+}
+
+.ap-perimeter-runner {
+  animation: perimeterRun 11s linear infinite;
+}
+
+@keyframes perimeterRun {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1960;
+  }
+}
+
+.ap-network-stream {
+  animation: streamFlow 4.2s linear infinite;
+}
+
+@keyframes streamFlow {
+  0% {
+    stroke-dashoffset: 160;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ap-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: radarPulse 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes radarPulse {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.ap-region-label {
+  fill: rgba(226, 232, 240, 0.22);
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.ap-district-node.is-clickable {
+  cursor: pointer;
+}
+
+.ap-district-label {
+  fill: rgba(241, 245, 249, 0.88);
+  font-size: 10.5px;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: rgba(5, 10, 22, 0.9);
+  stroke-width: 3px;
+}
+
+.ap-district-label.is-selected {
+  fill: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.ap-map-callout {
+  position: fixed;
+  left: 1.25rem;
+  bottom: 5.2rem;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.65rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(15, 23, 41, 0.88);
+  border: 1px solid rgba(41, 56, 89, 0.85);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+.ap-callout-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+}
+
+.ap-callout-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.ap-callout-sub {
+  color: var(--color-dark-200);
+  font-weight: 500;
+}
+
+.ap-callout-meta {
+  font-size: 0.75rem;
+  color: var(--color-info-lighter);
+}
+
+.demo-ribbon {
+  position: fixed;
+  top: 10px;
+  right: -28px;
+  z-index: 60;
+  width: 110px;
+  text-align: center;
+  transform: rotate(45deg);
+  background: linear-gradient(90deg, #e000ad, #6366f1);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  padding: 2px 0;
+  pointer-events: none;
+}

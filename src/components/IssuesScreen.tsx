@@ -1,0 +1,326 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Building2,
+  Filter,
+  MapPin,
+  Search,
+  ThumbsUp,
+  UserCheck
+} from 'lucide-react';
+import { getChildLocations, getLocationName } from '../data/apLocations';
+import { CATEGORIES } from '../data/demoData';
+import {
+  REPORTED_FOR_META,
+  SEVERITY_META,
+  STATUS_META,
+  UI_COPY
+} from '../data/i18n';
+import {
+  CivicIssue,
+  IssueStatus,
+  Language,
+  ReportedFor,
+  UserProfile
+} from '../types/civic';
+import { Badge, Button, Card, Input, Select } from './ui';
+
+interface IssuesScreenProps {
+  language: Language;
+  user: UserProfile;
+  issues: CivicIssue[];
+  selectedDistrictFilter: string;
+  onChangeDistrictFilter: (districtId: string) => void;
+  onSelectIssue: (issueId: string) => void;
+  onSupportIssue: (issueId: string) => void;
+}
+
+export const IssuesScreen: React.FC<IssuesScreenProps> = ({
+  language,
+  user,
+  issues,
+  selectedDistrictFilter,
+  onChangeDistrictFilter,
+  onSelectIssue,
+  onSupportIssue
+}) => {
+  const t = UI_COPY[language];
+  const [scopeTab, setScopeTab] = useState<'all' | 'mine'>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [reportedForFilter, setReportedForFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const districts = useMemo(
+    () => getChildLocations('state-ap', 'district'),
+    []
+  );
+
+  const filteredIssues = useMemo(() => {
+    return issues.filter((issue) => {
+      if (scopeTab === 'mine' && issue.createdBy !== user.id) return false;
+      if (statusFilter !== 'all' && issue.status !== statusFilter) return false;
+      if (categoryFilter !== 'all' && issue.categoryId !== categoryFilter) {
+        return false;
+      }
+      if (
+        reportedForFilter !== 'all' &&
+        issue.reportedFor !== reportedForFilter
+      ) {
+        return false;
+      }
+      if (
+        selectedDistrictFilter !== 'all' &&
+        selectedDistrictFilter !== '' &&
+        issue.location.districtId !== selectedDistrictFilter
+      ) {
+        return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const hay = `${issue.title} ${issue.description} ${issue.id}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [
+    issues,
+    scopeTab,
+    user.id,
+    statusFilter,
+    categoryFilter,
+    reportedForFilter,
+    selectedDistrictFilter,
+    searchQuery
+  ]);
+
+  const clearFilters = () => {
+    setScopeTab('all');
+    setStatusFilter('all');
+    setCategoryFilter('all');
+    setReportedForFilter('all');
+    setSearchQuery('');
+    onChangeDistrictFilter('all');
+  };
+
+  return (
+    <div className="space-y-5">
+      <Card className="p-5">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-white">{t.issues}</h2>
+            <p className="text-xs text-dark-200">
+              {language === 'te'
+                ? 'స్థాయి, విభాగం, జిల్లా మరియు స్థితి ఆధారంగా ఫిల్టర్ చేయండి'
+                : 'Filter by Status, Category, Reported For, and AP District'}
+            </p>
+          </div>
+
+          <div className="inline-flex gap-1.5 rounded-xl border border-dark-450/70 bg-dark-800/75 p-1">
+            <Button
+              variant={scopeTab === 'all' ? 'filled' : 'flat'}
+              color={scopeTab === 'all' ? 'primary' : 'neutral'}
+              className="px-3.5 py-1.5 text-xs"
+              onClick={() => setScopeTab('all')}
+            >
+              {t.allReports}
+            </Button>
+            <Button
+              variant={scopeTab === 'mine' ? 'filled' : 'flat'}
+              color={scopeTab === 'mine' ? 'primary' : 'neutral'}
+              className="px-3.5 py-1.5 text-xs"
+              onClick={() => setScopeTab('mine')}
+            >
+              {t.myReports}
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+          <Input
+            prefix={<Search className="size-4" />}
+            placeholder={
+              language === 'te' ? 'సమస్యలను వెతకండి...' : 'Search issues or ID...'
+            }
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+
+          <Select
+            value={selectedDistrictFilter || 'all'}
+            onChange={(e) => onChangeDistrictFilter(e.target.value)}
+          >
+            <option value="all">{t.allDistricts}</option>
+            {districts.map((d) => (
+              <option key={d.id} value={d.id}>
+                {language === 'te' ? d.nameTe : d.name}
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="all">
+              {language === 'te' ? 'అన్ని స్థితులు' : 'All Statuses'}
+            </option>
+            {(Object.keys(STATUS_META) as IssueStatus[]).map((st) => (
+              <option key={st} value={st}>
+                {language === 'te' ? STATUS_META[st].te : STATUS_META[st].en}
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+          >
+            <option value="all">
+              {language === 'te' ? 'అన్ని విభాగాలు' : 'All Categories'}
+            </option>
+            {CATEGORIES.map((c) => (
+              <option key={c.id} value={c.id}>
+                {language === 'te' ? c.nameTe : c.name}
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            value={reportedForFilter}
+            onChange={(e) => setReportedForFilter(e.target.value)}
+          >
+            <option value="all">
+              {language === 'te' ? 'ఎవరి కోసం (అన్నీ)' : 'Reported For: All'}
+            </option>
+            {(Object.keys(REPORTED_FOR_META) as ReportedFor[]).map((rf) => (
+              <option key={rf} value={rf}>
+                {language === 'te'
+                  ? REPORTED_FOR_META[rf].te
+                  : REPORTED_FOR_META[rf].en}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </Card>
+
+      {filteredIssues.length === 0 ? (
+        <Card className="flex flex-col items-center gap-3 p-10 text-center">
+          <Filter className="size-8 text-dark-300" />
+          <h3 className="text-base font-semibold text-white">
+            {language === 'te'
+              ? 'సరిపోయే సమస్యలు ఏవీ లేవు'
+              : 'No matching issues found'}
+          </h3>
+          <Button color="info" variant="soft" onClick={clearFilters}>
+            {language === 'te' ? 'ఫిల్టర్లు తొలగించండి' : 'Reset Filters'}
+          </Button>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {filteredIssues.map((issue) => {
+            const cat = CATEGORIES.find((c) => c.id === issue.categoryId);
+            const st = STATUS_META[issue.status];
+            const sev = SEVERITY_META[issue.severity];
+            const rf = REPORTED_FOR_META[issue.reportedFor];
+            const authority =
+              issue.location.locationType === 'rural'
+                ? language === 'te'
+                  ? cat?.ruralAuthorityTe
+                  : cat?.ruralAuthority
+                : language === 'te'
+                  ? cat?.urbanAuthorityTe
+                  : cat?.urbanAuthority;
+            const leaf =
+              issue.location.locationType === 'rural'
+                ? getLocationName(issue.location.villageId, language)
+                : getLocationName(issue.location.areaId, language);
+
+            return (
+              <Card key={issue.id} className="flex flex-col justify-between gap-3.5 p-5">
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge color={st.tailuxColor} variant="soft">
+                        {language === 'te' ? st.te : st.en}
+                      </Badge>
+                      <Badge color={sev.tailuxColor} variant="soft">
+                        {language === 'te' ? sev.te : sev.en}
+                      </Badge>
+                      <Badge color="neutral" variant="outlined">
+                        {issue.location.locationType === 'rural'
+                          ? t.rural
+                          : t.urban}
+                      </Badge>
+                    </div>
+                    <span className="text-xs font-bold text-dark-300">
+                      {issue.id}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base font-bold text-white">
+                      {issue.title}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-dark-200">
+                      {issue.description}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1 text-xs text-dark-300">
+                    <div className="flex items-center gap-1.5">
+                      <MapPin className="size-3.5 shrink-0 text-info-lighter" />
+                      <span>
+                        {leaf},{' '}
+                        {getLocationName(issue.location.districtId, language)} (
+                        {issue.location.pincode})
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Building2 className="size-3.5 shrink-0 text-secondary-lighter" />
+                      <span>{authority}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <UserCheck className="size-3.5 shrink-0 text-success-lighter" />
+                      <span>
+                        {issue.anonymous
+                          ? language === 'te'
+                            ? 'అజ్ఞాత పౌరుడు'
+                            : 'Anonymous Citizen'
+                          : issue.reporterDisplayName}{' '}
+                        · {t.reportedFor}: {language === 'te' ? rf.te : rf.en}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 border-t border-dark-450/60 pt-3">
+                  <Button
+                    color={issue.supportedByMe ? 'info' : 'neutral'}
+                    variant={issue.supportedByMe ? 'soft' : 'outlined'}
+                    className="px-3 py-1.5 text-xs"
+                    onClick={() => onSupportIssue(issue.id)}
+                  >
+                    <ThumbsUp className="size-3.5" />
+                    <span>
+                      {issue.supportedByMe ? t.supported : t.supportIssue} (
+                      {issue.supportCount})
+                    </span>
+                  </Button>
+
+                  <Button
+                    color="primary"
+                    isGlow
+                    className="px-3.5 py-1.5 text-xs"
+                    onClick={() => onSelectIssue(issue.id)}
+                  >
+                    {t.details} →
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
