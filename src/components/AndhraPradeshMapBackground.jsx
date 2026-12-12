@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AP_DISTRICT_POINTS, AP_HUB_CONNECTIONS, AP_REGION_DIVIDERS, AP_STATE_PATH } from '../data/apLocations';
-export const AndhraPradeshMapBackground = ({ language, issues, selectedDistrictId, interactiveMode = false, splitAuthView = false, onSelectDistrict }) => {
+export const AndhraPradeshMapBackground = ({ language, issues, selectedDistrictId, interactiveMode = false, splitAuthView = false, portalView = false, onSelectDistrict }) => {
     const canvasRef = useRef(null);
     const [hoveredDistrict, setHoveredDistrict] = useState(null);
     const issueCountsByDistrict = useMemo(() => {
@@ -94,7 +94,7 @@ export const AndhraPradeshMapBackground = ({ language, issues, selectedDistrictI
         : selectedDistrictId
             ? districtById[selectedDistrictId] ?? null
             : null;
-    return (<div className={`ap-map-backdrop ${interactiveMode ? 'ap-map-interactive' : ''} ${splitAuthView ? 'ap-map-split-auth' : ''}`} aria-hidden={!interactiveMode}>
+    return (<div className={`ap-map-backdrop ${interactiveMode ? 'ap-map-interactive' : ''} ${splitAuthView ? 'ap-map-split-auth' : ''} ${portalView ? 'ap-map-portal' : ''}`} aria-hidden={!interactiveMode}>
       {/* Ambient particle & wave canvas */}
       <canvas ref={canvasRef} className="ap-particle-canvas"/>
 
@@ -106,9 +106,9 @@ export const AndhraPradeshMapBackground = ({ language, issues, selectedDistrictI
         <svg viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid meet" className="ap-svg-map">
           <defs>
             <linearGradient id="apBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#dbeafe" stopOpacity="0.88"/>
-              <stop offset="50%" stopColor="#e0f2fe" stopOpacity="0.82"/>
-              <stop offset="100%" stopColor="#eff6ff" stopOpacity="0.92"/>
+              <stop offset="0%" stopColor="#bfdbfe" stopOpacity="0.92"/>
+              <stop offset="50%" stopColor="#bae6fd" stopOpacity="0.88"/>
+              <stop offset="100%" stopColor="#dbeafe" stopOpacity="0.94"/>
             </linearGradient>
 
             <linearGradient id="apBorderGrad" x1="0%" y1="0%" x2="100%" y2="0%">

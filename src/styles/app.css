@@ -309,6 +309,15 @@
     padding-right: 456px;
     padding-left: 2rem;
   }
+
+  .ap-map-portal .ap-svg-stage {
+    padding-left: 16rem;
+    padding-top: 4rem;
+  }
+
+  .ap-map-portal .ap-map-callout {
+    left: 17.25rem;
+  }
 }
 
 .ap-map-interactive .ap-svg-stage {

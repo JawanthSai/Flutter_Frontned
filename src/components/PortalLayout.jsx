@@ -4,6 +4,7 @@ import {
   CheckCheck,
   ChevronDown,
   ChevronRight,
+  Compass,
   Globe2,
   KeyRound,
   Landmark,
@@ -167,7 +168,7 @@ export const PortalLayout = ({
       <div className="flex min-h-0 flex-1">
         {/* Desktop Left Sidebar */}
         {sidebarOpen && (
-          <aside className="sticky top-16 hidden h-[calc(100vh-2rem)] w-64 shrink-0 border-r border-slate-200/90 bg-white/92 backdrop-blur-md lg:block">
+          <aside className="sticky top-16 hidden h-[calc(100vh-2rem)] w-64 shrink-0 border-r border-slate-200/90 bg-white/82 backdrop-blur-md lg:block">
             {renderSidebarContent()}
           </aside>
         )}
@@ -201,7 +202,7 @@ export const PortalLayout = ({
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/90 bg-white/92 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/90 bg-white/82 px-4 backdrop-blur-md sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Button
               isIcon
@@ -252,6 +253,18 @@ export const PortalLayout = ({
                 className="h-9 w-64 rounded-lg border border-slate-200 bg-slate-50 pr-3 pl-9 text-xs text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-hidden"
               />
             </form>
+
+            {/* Live AP Map Shortcut */}
+            <Button
+              color={activeRoute === 'live-map' ? 'primary' : 'neutral'}
+              variant={activeRoute === 'live-map' ? 'soft' : 'outlined'}
+              className="h-9 px-2.5 text-xs"
+              onClick={() => onNavigate('live-map')}
+              aria-label="Open Live AP Map"
+            >
+              <Compass className="size-3.5 text-blue-600" />
+              <span className="hidden sm:inline">AP Map</span>
+            </Button>
 
             {/* Language Switch */}
             <Button

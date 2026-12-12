@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,10 +26,11 @@ import { UI_COPY } from '../data/i18n';
 import { isFirebaseConfigured } from '../lib/firebase';
 import {
   formatRoleLabel,
-  loginWithCitizenOtp,
   loginWithRoleCredentials,
   registerCitizenSelf,
-  sendFirebasePasswordReset
+  sendCitizenPhoneOtp,
+  sendFirebasePasswordReset,
+  verifyCitizenPhoneOtp
 } from '../services/civicBackend';
 import { ChainedLocationPicker } from './ChainedLocationPicker';
 import { Badge, Button, Card, Checkbox, Input, Select } from './ui';
@@ -102,6 +103,7 @@ export const AuthScreens = ({
   const [phone, setPhone] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState('');
+  const otpConfirmationRef = useRef(null);
 
   // Citizen Self-Registration state
   const [fullName, setFullName] = useState('');
@@ -133,6 +135,7 @@ export const AuthScreens = ({
     setErrors({});
     setOtpSent(false);
     setOtp('');
+    otpConfirmationRef.current = null;
   };
 
   const handleBackToRolePicker = () => {
@@ -231,7 +234,7 @@ export const AuthScreens = ({
     setResetEmail('');
   };
 
-  const handleSendOtp = (e) => {
+  const handleSendOtp = async (e) => {
     e.preventDefault();
     const cleaned = phone.replace(/\D/g, '');
     if (cleaned.length !== 10) {
@@ -239,21 +242,51 @@ export const AuthScreens = ({
       return;
     }
     setErrors({});
-    setOtpSent(true);
-    setOtp('456789');
-    onToast(`Verification OTP 456789 sent to +91 ${cleaned}`);
+    setAuthError('');
+    setSubmitting(true);
+    try {
+      const result = await sendCitizenPhoneOtp({
+        phone: cleaned,
+        recaptchaContainerId: 'firebase-recaptcha-container'
+      });
+      otpConfirmationRef.current = result.confirmationResult;
+      setOtpSent(true);
+      if (result.mode === 'demo') {
+        setOtp('456789');
+        onToast(`Demo OTP 456789 ready for +91 ${cleaned}`);
+      } else {
+        setOtp('');
+        onToast(`SMS OTP sent to ${result.e164Phone}. Please check your phone.`);
+      }
+    } catch (err) {
+      otpConfirmationRef.current = null;
+      setOtpSent(false);
+      setAuthError(
+        err instanceof Error ? err.message : 'Unable to send OTP SMS. Please check Firebase Phone Auth settings.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
-    if (otp.trim().length < 4) {
-      onToast('Enter the 6-digit verification OTP');
+    if (otp.replace(/\D/g, '').length !== 6) {
+      setErrors({ otp: 'Please enter the 6-digit verification OTP' });
       return;
     }
+    setErrors({});
+    setAuthError('');
     setSubmitting(true);
     try {
-      const profile = await loginWithCitizenOtp({ phone, language });
-      onToast('OTP verified successfully!');
+      const profile = await verifyCitizenPhoneOtp({
+        confirmationResult: otpConfirmationRef.current,
+        otp,
+        phone,
+        language
+      });
+      otpConfirmationRef.current = null;
+      onToast(`Welcome, ${profile.name}! Mobile OTP verified.`);
       onLoginSuccess(profile, rememberMe);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'OTP verification failed.');
@@ -772,6 +805,7 @@ export const AuthScreens = ({
                       label={t.mobileLabel}
                       type="tel"
                       maxLength={10}
+                      disabled={otpSent || submitting}
                       prefix={<Phone className="size-4" />}
                       value={phone}
                       error={errors.phone}
@@ -782,23 +816,54 @@ export const AuthScreens = ({
                     {otpSent && (
                       <div className="space-y-1.5">
                         <Input
-                          label="Enter 6-Digit OTP (456789)"
+                          label={isFirebaseConfigured ? 'Enter 6-Digit SMS OTP' : 'Enter 6-Digit OTP (456789)'}
                           maxLength={6}
                           prefix={<KeyRound className="size-4" />}
                           value={otp}
+                          error={errors.otp}
                           onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
-                          placeholder="456789"
+                          placeholder={isFirebaseConfigured ? 'Enter SMS code' : '456789'}
                         />
-                        <div className="flex items-center gap-1.5 text-xs text-emerald-600">
-                          <CheckCircle2 className="size-3.5" />
-                          <span>OTP sent to your mobile number.</span>
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-1.5 text-emerald-600">
+                            <CheckCircle2 className="size-3.5" />
+                            <span>
+                              {isFirebaseConfigured
+                                ? `SMS OTP sent to +91 ${phone}.`
+                                : 'Demo OTP filled for local mode.'}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => {
+                              setOtpSent(false);
+                              setOtp('');
+                              setAuthError('');
+                              setErrors({});
+                              otpConfirmationRef.current = null;
+                            }}
+                            className="font-medium text-blue-600 hover:underline"
+                          >
+                            Change / Resend
+                          </button>
                         </div>
                       </div>
                     )}
 
-                    <Button type="submit" color="primary" className="h-10 w-full">
+                    <div id="firebase-recaptcha-container" />
+
+                    <Button type="submit" color="primary" disabled={submitting} className="h-10 w-full">
                       {otpSent ? <CheckCircle2 className="size-4" /> : <Send className="size-4" />}
-                      <span>{otpSent ? t.verifyOtp : t.sendOtp}</span>
+                      <span>
+                        {submitting
+                          ? otpSent
+                            ? 'Verifying OTP...'
+                            : 'Sending SMS OTP...'
+                          : otpSent
+                            ? t.verifyOtp
+                            : t.sendOtp}
+                      </span>
                     </Button>
                   </form>
                 )}

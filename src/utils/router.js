@@ -8,6 +8,7 @@ export const SUPER_ADMIN_ROUTES = [
   'districts',
   'departments',
   'complaints',
+  'live-map',
   'complaint-detail',
   'reports',
   'notifications',
@@ -19,6 +20,7 @@ export const SUPER_ADMIN_ROUTES = [
 export const ADMIN_ROUTES = [
   'dashboard',
   'complaints',
+  'live-map',
   'complaint-detail',
   'reports',
   'notifications',

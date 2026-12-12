@@ -39,7 +39,7 @@ let secondaryAuth = null;
 if (isFirebaseConfigured) {
   app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
   auth = getAuth(app);
-  db = getFirestore(app);
+  db = getFirestore(app, 'default');
 }
 
 /**

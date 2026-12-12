@@ -371,6 +371,7 @@ export function App() {
             { id: 'districts', label: 'District Management', icon: <MapPin className="size-4" /> },
             { id: 'departments', label: 'Department Management', icon: <Building2 className="size-4" /> },
             { id: 'complaints', label: 'Complaint Management', icon: <ListChecks className="size-4" /> },
+            { id: 'live-map', label: 'Live Application Map', icon: <Compass className="size-4" /> },
             { id: 'reports', label: 'Reports & Analytics', icon: <FileBarChart2 className="size-4" /> }
           ]
         },
@@ -394,6 +395,7 @@ export function App() {
           items: [
             { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="size-4" /> },
             { id: 'complaints', label: 'District Complaints', icon: <ListChecks className="size-4" /> },
+            { id: 'live-map', label: 'Live Application Map', icon: <Compass className="size-4" /> },
             { id: 'reports', label: 'Reports', icon: <FileBarChart2 className="size-4" /> }
           ]
         },
@@ -491,8 +493,8 @@ export function App() {
     );
   }
 
-  // Dedicated Interactive Live Application Map view for Citizens (with Back button)
-  if (user.role === 'citizen' && activeRoute === 'live-map') {
+  // Dedicated Interactive Live Application Map view (accessible to all roles with Back button)
+  if (activeRoute === 'live-map') {
     const handleBackFromMap = () => {
       navigateToRoute(previousCitizenRoute || 'dashboard');
     };
@@ -546,7 +548,11 @@ export function App() {
                 Andhra Pradesh Live Application Map (28 Districts)
               </strong>
               <p className="text-xs text-slate-500">
-                Showing your {roleScopedIssues.length} submitted complaint(s) across AP districts
+                {user.role === 'citizen'
+                  ? `Showing your ${roleScopedIssues.length} submitted complaint(s) across AP districts`
+                  : user.role === 'admin'
+                    ? `Showing ${roleScopedIssues.length} complaint(s) in your assigned district`
+                    : `Showing ${roleScopedIssues.length} complaint(s) across all 28 districts`}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -556,7 +562,7 @@ export function App() {
                 className="text-xs"
                 onClick={() => navigateToRoute('complaints')}
               >
-                My Complaints
+                {user.role === 'citizen' ? 'My Complaints' : 'View Complaints'}
               </Button>
               <Button
                 color="neutral"
@@ -582,6 +588,7 @@ export function App() {
         language={language}
         issues={roleScopedIssues}
         selectedDistrictId={focusedDistrictId}
+        portalView
       />
       <PortalLayout
         user={user}

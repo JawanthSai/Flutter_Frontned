@@ -1,11 +1,13 @@
 import dayjs from 'dayjs';
 import {
   EmailAuthProvider,
+  RecaptchaVerifier,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   reauthenticateWithCredential,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPhoneNumber,
   signOut,
   updatePassword,
   updateProfile
@@ -327,6 +329,55 @@ async function resolveIdentifierToEmail(identifier, expectedRole) {
   return null;
 }
 
+function mapFirebaseAuthError(err, expectedRole) {
+  const code = err?.code || '';
+  if (code === 'auth/billing-not-enabled') {
+    return new Error(
+      'Firebase Phone SMS requires upgrading project flutter-9a127 to the Blaze plan (first 10 SMS/day remain free), OR adding your phone number under Firebase Console -> Authentication -> Sign-in method -> Phone -> "Phone numbers for testing" on the Spark plan.'
+    );
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return new Error(
+      'This sign-in provider is disabled in Firebase Console. Enable Email/Password and Phone under Authentication -> Sign-in method.'
+    );
+  }
+  if (code === 'auth/invalid-phone-number') {
+    return new Error('Invalid mobile number format. Enter a valid 10-digit Indian mobile number.');
+  }
+  if (code === 'auth/invalid-verification-code') {
+    return new Error('Incorrect 6-digit OTP code. Please check the SMS on your phone and try again.');
+  }
+  if (code === 'auth/code-expired') {
+    return new Error('OTP code expired. Click "Change Number / Resend" to request a fresh OTP.');
+  }
+  if (code === 'auth/too-many-requests') {
+    return new Error('Too many OTP requests right now. Please wait a few minutes before trying again.');
+  }
+  if (code === 'auth/captcha-check-failed') {
+    return new Error(
+      'reCAPTCHA check failed. Ensure your domain is listed in Firebase Console -> Authentication -> Settings -> Authorized domains.'
+    );
+  }
+  if (
+    code === 'auth/invalid-credential' ||
+    code === 'auth/user-not-found' ||
+    code === 'auth/wrong-password'
+  ) {
+    return new Error(
+      expectedRole === 'citizen'
+        ? 'Invalid Email/Username or Password. If you are a new citizen, please register first.'
+        : 'Invalid credentials or this official account has not been created in Firebase Authentication yet.'
+    );
+  }
+  if (code === 'auth/email-already-in-use') {
+    return new Error('This Email ID is already registered in Firebase. Please sign in instead.');
+  }
+  if (code === 'auth/network-request-failed') {
+    return new Error('Network error while contacting Firebase Authentication. Check your internet connection.');
+  }
+  return err instanceof Error ? err : new Error('Firebase authentication failed.');
+}
+
 export async function loginWithRoleCredentials({
   identifier,
   password,
@@ -346,7 +397,12 @@ export async function loginWithRoleCredentials({
       );
     }
 
-    const cred = await signInWithEmailAndPassword(auth, resolvedEmail, password);
+    let cred;
+    try {
+      cred = await signInWithEmailAndPassword(auth, resolvedEmail, password);
+    } catch (err) {
+      throw mapFirebaseAuthError(err, expectedRole);
+    }
     const existingProfile = await fetchUserProfileFromFirestore(cred.user.uid);
 
     if (existingProfile) {
@@ -463,10 +519,183 @@ export async function loginWithRoleCredentials({
   return loggedIn;
 }
 
+let activeRecaptchaVerifier = null;
+
+function clearRecaptchaVerifier(containerId) {
+  if (activeRecaptchaVerifier) {
+    try {
+      activeRecaptchaVerifier.clear();
+    } catch {
+      // Ignore cleanup failures
+    }
+    activeRecaptchaVerifier = null;
+  }
+  if (typeof document !== 'undefined' && containerId) {
+    const el = document.getElementById(containerId);
+    if (el) el.innerHTML = '';
+  }
+}
+
+function normalizePhoneForOtp(phone) {
+  const raw = String(phone || '').trim();
+  const digits = raw.replace(/\D/g, '');
+  if (raw.startsWith('+') && digits.length >= 10 && digits.length <= 15) {
+    return { e164: `+${digits}`, localTen: digits.slice(-10) };
+  }
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return { e164: `+${digits}`, localTen: digits.slice(-10) };
+  }
+  if (digits.length === 10) {
+    return { e164: `+91${digits}`, localTen: digits };
+  }
+  throw new Error('Please enter a valid 10-digit mobile number.');
+}
+
+export async function sendCitizenPhoneOtp({
+  phone,
+  recaptchaContainerId = 'firebase-recaptcha-container'
+}) {
+  const { e164, localTen } = normalizePhoneForOtp(phone);
+
+  if (isFirebaseConfigured && auth) {
+    clearRecaptchaVerifier(recaptchaContainerId);
+    const container =
+      typeof document !== 'undefined' ? document.getElementById(recaptchaContainerId) : null;
+    if (!container) {
+      throw new Error('OTP reCAPTCHA container not mounted. Please refresh and try again.');
+    }
+
+    try {
+      activeRecaptchaVerifier = new RecaptchaVerifier(auth, recaptchaContainerId, {
+        size: 'invisible'
+      });
+      await activeRecaptchaVerifier.render();
+      const confirmationResult = await signInWithPhoneNumber(auth, e164, activeRecaptchaVerifier);
+      return {
+        mode: 'firebase',
+        e164Phone: e164,
+        localTen,
+        confirmationResult
+      };
+    } catch (err) {
+      clearRecaptchaVerifier(recaptchaContainerId);
+      throw mapFirebaseAuthError(err, 'citizen');
+    }
+  }
+
+  return {
+    mode: 'demo',
+    e164Phone: e164,
+    localTen,
+    confirmationResult: null
+  };
+}
+
+export async function verifyCitizenPhoneOtp({
+  confirmationResult,
+  otp,
+  phone,
+  language = 'en'
+}) {
+  const cleanOtp = String(otp || '').replace(/\D/g, '');
+  if (cleanOtp.length !== 6) {
+    throw new Error('Please enter the 6-digit OTP code.');
+  }
+  const { e164, localTen } = normalizePhoneForOtp(phone);
+
+  if (isFirebaseConfigured && auth && db) {
+    if (!confirmationResult || typeof confirmationResult.confirm !== 'function') {
+      throw new Error('OTP session expired. Please request a new OTP.');
+    }
+
+    let cred;
+    try {
+      cred = await confirmationResult.confirm(cleanOtp);
+    } catch (err) {
+      throw mapFirebaseAuthError(err, 'citizen');
+    } finally {
+      clearRecaptchaVerifier('firebase-recaptcha-container');
+    }
+
+    const uid = cred.user.uid;
+    const formattedPhone = cred.user.phoneNumber || `+91 ${localTen}`;
+    const existingProfile = await fetchUserProfileFromFirestore(uid);
+
+    if (existingProfile) {
+      if (existingProfile.status === 'inactive') {
+        await signOut(auth);
+        throw new Error('This citizen account is deactivated.');
+      }
+      if (existingProfile.role !== 'citizen') {
+        await signOut(auth);
+        throw new Error(
+          `This phone is linked to a ${formatRoleLabel(existingProfile.role, language)} account. Please use that portal.`
+        );
+      }
+
+      const updated = {
+        ...existingProfile,
+        phone: existingProfile.phone || formattedPhone,
+        language,
+        lastLoginAt: nowLabel()
+      };
+      await updateDoc(doc(db, 'users', uid), {
+        phone: updated.phone,
+        language,
+        lastLoginAt: updated.lastLoginAt
+      });
+      await appendAuditLog({
+        action: 'LOGIN_OTP_SUCCESS',
+        actorName: updated.name,
+        actorRole: 'citizen',
+        target: updated.phone,
+        details: `Citizen authenticated via Firebase SMS OTP (${e164}).`
+      });
+      return updated;
+    }
+
+    const newCitizen = {
+      ...buildFallbackProfile(uid, `citizen.${localTen}@apcivic.firebase`, `Citizen (${localTen.slice(-4)})`, 'citizen', language),
+      username: `citizen_${localTen.slice(-4)}_${uid.slice(0, 4)}`.toLowerCase(),
+      phone: formattedPhone,
+      email: cred.user.email || `citizen.${localTen}@apcivic.firebase`
+    };
+    await setDoc(doc(db, 'users', uid), {
+      ...newCitizen,
+      createdAtServer: serverTimestamp()
+    });
+    await setDoc(doc(db, 'usernames', newCitizen.username), {
+      email: newCitizen.email,
+      role: 'citizen',
+      uid
+    });
+    await pushNotification({
+      title: 'New Citizen Verified via OTP',
+      message: `${newCitizen.name} (${newCitizen.phone}) signed in via Mobile OTP.`,
+      targetRole: 'super_admin',
+      districtId: newCitizen.districtId
+    });
+    await appendAuditLog({
+      action: 'LOGIN_OTP_SUCCESS',
+      actorName: newCitizen.name,
+      actorRole: 'citizen',
+      target: newCitizen.phone,
+      details: `New citizen account provisioned via Firebase SMS OTP (${e164}).`
+    });
+    return newCitizen;
+  }
+
+  return loginWithCitizenOtp({ phone: localTen, language });
+}
+
 export async function loginWithCitizenOtp({ phone, language = 'en' }) {
   const cleaned = String(phone || '').replace(/\D/g, '').slice(-10);
   if (cleaned.length !== 10) {
     throw new Error('Please enter a valid 10-digit mobile number.');
+  }
+
+  if (isFirebaseConfigured && auth && db) {
+    throw new Error('Please complete SMS OTP verification via Firebase Phone Authentication.');
   }
 
   if (!isFirebaseConfigured) {
@@ -540,8 +769,13 @@ export async function registerCitizenSelf({
   const usernameBase = cleanEmail.split('@')[0].replace(/[^a-z0-9_]/g, '_') || 'citizen';
 
   if (isFirebaseConfigured && auth && db) {
-    const cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-    await updateProfile(cred.user, { displayName: name.trim() });
+    let cred;
+    try {
+      cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+      await updateProfile(cred.user, { displayName: name.trim() });
+    } catch (err) {
+      throw mapFirebaseAuthError(err, 'citizen');
+    }
 
     const profile = {
       id: cred.user.uid,
@@ -1017,21 +1251,27 @@ export async function createIssueRecord(newIssue, actor) {
     }
   }
 
-  updateLocalDb((state) => ({
-    ...state,
-    issues: [issueWithTime, ...state.issues]
-  }));
-
   if (isFirebaseConfigured && db) {
     try {
       await setDoc(doc(db, 'issues', issueWithTime.id), {
         ...issueWithTime,
         createdAtServer: serverTimestamp()
       });
-    } catch {
-      // Keep local persistence if Firestore offline
+    } catch (err) {
+      updateLocalDb((state) => ({
+        ...state,
+        issues: state.issues.filter((item) => item.id !== issueWithTime.id)
+      }));
+      throw new Error(
+        err?.message || 'Unable to save complaint to Firebase Firestore. Verify your login session and Firestore rules.'
+      );
     }
   }
+
+  updateLocalDb((state) => ({
+    ...state,
+    issues: [issueWithTime, ...state.issues.filter((item) => item.id !== issueWithTime.id)]
+  }));
 
   await pushNotification({
     title: `New Complaint ${issueWithTime.id}`,
