@@ -17,10 +17,6 @@ export const ChainedLocationPicker = ({ language, value, onChange, onDistrictHig
             locationType: nextType,
             stateId: 'state-ap',
             districtId: value.districtId,
-            mandalId: undefined,
-            villageId: undefined,
-            cityId: undefined,
-            areaId: undefined,
             pincode: ''
         });
     };
@@ -30,22 +26,22 @@ export const ChainedLocationPicker = ({ language, value, onChange, onDistrictHig
             locationType: value.locationType,
             stateId: 'state-ap',
             districtId,
-            mandalId: undefined,
-            villageId: undefined,
-            cityId: undefined,
-            areaId: undefined,
             pincode: ''
         });
     };
     const handleMandalChange = (mandalId) => {
-        onChange({ ...value, mandalId, villageId: undefined, pincode: '' });
+        const next = { ...value, mandalId, pincode: '' };
+        delete next.villageId;
+        onChange(next);
     };
     const handleVillageChange = (villageId) => {
         const pins = getPincodesForLeaf(villageId);
         onChange({ ...value, villageId, pincode: pins.length === 1 ? pins[0] : '' });
     };
     const handleCityChange = (cityId) => {
-        onChange({ ...value, cityId, areaId: undefined, pincode: '' });
+        const next = { ...value, cityId, pincode: '' };
+        delete next.areaId;
+        onChange(next);
     };
     const handleAreaChange = (areaId) => {
         const pins = getPincodesForLeaf(areaId);

@@ -21,10 +21,40 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
-  updateDoc,
+  setDoc as rawSetDoc,
+  updateDoc as rawUpdateDoc,
   where
 } from 'firebase/firestore';
+
+function sanitizeForFirestore(value) {
+  if (value === undefined) return undefined;
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => sanitizeForFirestore(item))
+      .filter((item) => item !== undefined);
+  }
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) {
+    return value;
+  }
+  const clean = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (v === undefined) continue;
+    const cleaned = sanitizeForFirestore(v);
+    if (cleaned !== undefined) {
+      clean[k] = cleaned;
+    }
+  }
+  return clean;
+}
+
+const setDoc = (ref, data, options) =>
+  options !== undefined
+    ? rawSetDoc(ref, sanitizeForFirestore(data), options)
+    : rawSetDoc(ref, sanitizeForFirestore(data));
+
+const updateDoc = (ref, data) => rawUpdateDoc(ref, sanitizeForFirestore(data));
 import {
   DEFAULT_SYSTEM_SETTINGS,
   DEMO_ADMIN,
@@ -609,9 +639,29 @@ export async function registerCitizenSelf({
       cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
       await updateProfile(cred.user, { displayName: name.trim() });
     } catch (err) {
-      throw mapFirebaseAuthError(err, 'citizen');
+      if (err?.code === 'auth/email-already-in-use') {
+        try {
+          const existingCred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+          const existingDoc = await getDoc(doc(db, 'users', existingCred.user.uid));
+          if (!existingDoc.exists()) {
+            cred = existingCred;
+            await updateProfile(cred.user, { displayName: name.trim() });
+          } else {
+            await signOut(auth);
+            throw mapFirebaseAuthError(err, 'citizen');
+          }
+        } catch (recoveryErr) {
+          if (recoveryErr?.code === 'auth/invalid-credential' || recoveryErr?.code === 'auth/wrong-password') {
+            throw mapFirebaseAuthError(err, 'citizen');
+          }
+          throw mapFirebaseAuthError(recoveryErr, 'citizen');
+        }
+      } else {
+        throw mapFirebaseAuthError(err, 'citizen');
+      }
     }
 
+    const cleanLocation = sanitizeForFirestore(location) || DEFAULT_LOCATION;
     const profile = {
       id: cred.user.uid,
       username: `${usernameBase}_${cred.user.uid.slice(0, 4)}`.toLowerCase(),
@@ -621,15 +671,15 @@ export async function registerCitizenSelf({
       role: 'citizen',
       status: 'active',
       citizenCategory,
-      userType: location.locationType,
-      districtId: location.districtId,
+      userType: cleanLocation.locationType,
+      districtId: cleanLocation.districtId,
       departmentId: 'all',
       permissions: ['submit_issue', 'view_own_issues'],
       language,
       createdAtMs: Date.now(),
       createdAt: nowLabel(),
       lastLoginAt: nowLabel(),
-      location
+      location: cleanLocation
     };
 
     await setDoc(doc(db, 'users', cred.user.uid), {
