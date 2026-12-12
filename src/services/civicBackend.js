@@ -426,8 +426,18 @@ export async function loginWithRoleCredentials({
   if (isFirebaseConfigured && auth && db) {
     const resolvedEmail = await resolveIdentifierToEmail(cleanId, expectedRole);
     if (!resolvedEmail) {
+      if (expectedRole === 'admin') {
+        throw new Error(
+          `No Government Admin account found for "${cleanId}". Government Admins must be created by the Super Admin (or added in Firebase Authentication & Firestore users/usernames collections with role "admin").`
+        );
+      }
+      if (expectedRole === 'super_admin') {
+        throw new Error(
+          `No Super Admin account found for "${cleanId}". Create the Super Admin user in Firebase Authentication and add its users/{uid} & usernames/${cleanId.toLowerCase()} documents with role "super_admin" in Firestore.`
+        );
+      }
       throw new Error(
-        `No ${formatRoleLabel(expectedRole, language)} account found for "${cleanId}".`
+        `No Citizen account found for "${cleanId}". Sign in with your registered Email ID, or click Create New Account to register.`
       );
     }
 
