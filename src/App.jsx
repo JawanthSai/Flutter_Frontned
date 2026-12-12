@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   Bell,
   Building2,
   ClipboardList,
+  Compass,
   FileBarChart2,
   FilePlus2,
   History,
@@ -28,6 +30,7 @@ import { IssuesScreen } from './components/IssuesScreen';
 import { PortalLayout } from './components/PortalLayout';
 import { ProfilePage } from './components/ProfilePage';
 import { ReportIssueScreen } from './components/ReportIssueScreen';
+import { Button, Card } from './components/ui';
 import { AdminManagementPage } from './components/superadmin/AdminManagementPage';
 import { CitizenManagementPage } from './components/superadmin/CitizenManagementPage';
 import {
@@ -50,6 +53,7 @@ import {
   createIssueRecord,
   deleteUserRecord,
   formatRoleLabel,
+  getAuthorizedIssuesForUser,
   hydrateFromFirestore,
   isNotificationForUser,
   loadLocalDb,
@@ -104,6 +108,8 @@ export function App() {
   );
   const [districtFilter, setDistrictFilter] = useState('all');
   const [globalSearch, setGlobalSearch] = useState('');
+  const [previousCitizenRoute, setPreviousCitizenRoute] = useState('dashboard');
+  const [scopedRemoteIssues, setScopedRemoteIssues] = useState(null);
 
   const refreshFromDb = useCallback(() => {
     setDbState(loadLocalDb());
@@ -123,12 +129,15 @@ export function App() {
         return;
       }
 
+      if (nextRoute === 'live-map' && activeRoute !== 'live-map') {
+        setPreviousCitizenRoute(activeRoute || 'dashboard');
+      }
       const targetPath = buildPathForRoute(explicitUser.role, nextRoute);
       const check = resolveAuthorizedRoute(targetPath, explicitUser);
       window.history.pushState({}, '', check.redirectPath);
       setActiveRoute(check.route);
     },
-    [user]
+    [user, activeRoute]
   );
 
   // Enforce protected route on initial mount & browser Back/Forward
@@ -162,17 +171,21 @@ export function App() {
     return () => window.removeEventListener('popstate', syncLocation);
   }, [user, refreshFromDb]);
 
-  // Firebase Auth & Firestore listeners when configured
+  // Firebase Auth & Firestore listeners when configured (strictly scoped per role)
   useEffect(() => {
-    if (!isFirebaseConfigured) return undefined;
+    if (!isFirebaseConfigured || !user) return undefined;
     const unsubAuth = subscribeFirebaseAuth((fbProfile) => {
       if (fbProfile && fbProfile.status !== 'inactive') {
         setUser(fbProfile);
       }
     });
     let unsubData = () => {};
-    void hydrateFromFirestore((patch) => {
-      setDbState((prev) => ({ ...prev, ...patch }));
+    void hydrateFromFirestore(user, (patch) => {
+      if (patch.scopedRemoteIssues) {
+        setScopedRemoteIssues(patch.scopedRemoteIssues);
+      } else {
+        setDbState((prev) => ({ ...prev, ...patch }));
+      }
     }).then((fn) => {
       unsubData = fn;
     });
@@ -180,7 +193,7 @@ export function App() {
       unsubAuth();
       unsubData();
     };
-  }, []);
+  }, [user?.id, user?.role]);
 
   const handleLoginSuccess = (loggedInUser, rememberMe) => {
     setUser(loggedInUser);
@@ -204,30 +217,21 @@ export function App() {
     localStorage.removeItem(SESSION_KEY);
     await signOutBackend(current);
     refreshFromDb();
+    setScopedRemoteIssues(null);
     setUser(null);
     setAuthMode('login');
     window.history.pushState({}, '', '/login');
     showToast('Signed out securely');
   };
 
-  // Strict role-based data scoping
+  // Strict role-based data scoping (backend-queried + verified)
   const roleScopedIssues = useMemo(() => {
     if (!user) return [];
-    if (user.role === 'super_admin') {
-      return dbState.issues;
+    if (scopedRemoteIssues && user.role !== 'super_admin') {
+      return getAuthorizedIssuesForUser(user, scopedRemoteIssues);
     }
-    if (user.role === 'admin') {
-      const assignedDist = user.districtId || user.location?.districtId;
-      const assignedDept = user.departmentId || 'all';
-      return dbState.issues.filter((issue) => {
-        const distMatch = !assignedDist || issue.location?.districtId === assignedDist;
-        const deptMatch = assignedDept === 'all' || issue.categoryId === assignedDept;
-        return distMatch && deptMatch;
-      });
-    }
-    // Citizen: strictly own complaints for citizen lists/dashboard
-    return dbState.issues.filter((issue) => issue.createdBy === user.id);
-  }, [dbState.issues, user]);
+    return getAuthorizedIssuesForUser(user, dbState.issues);
+  }, [dbState.issues, scopedRemoteIssues, user]);
 
   const roleScopedNotifications = useMemo(
     () =>
@@ -402,7 +406,8 @@ export function App() {
           { id: 'dashboard', label: 'Citizen Dashboard', icon: <LayoutDashboard className="size-4" /> },
           { id: 'register-complaint', label: 'Register Complaint', icon: <FilePlus2 className="size-4" /> },
           { id: 'complaints', label: 'My Complaints', icon: <ListChecks className="size-4" /> },
-          { id: 'track', label: 'Track Complaint Status', icon: <Route className="size-4" /> }
+          { id: 'track', label: 'Track Complaint Status', icon: <Route className="size-4" /> },
+          { id: 'live-map', label: 'Live Application Map', icon: <Compass className="size-4" /> }
         ]
       },
       {
@@ -437,6 +442,7 @@ export function App() {
       ],
       'register-complaint': ['Register Complaint', [roleHome, 'Register Complaint']],
       track: ['Track Complaint Status', [roleHome, 'Track Status']],
+      'live-map': ['Live Application Map', [roleHome, 'Live Application Map']],
       'complaint-detail': [selectedIssue?.id || 'Complaint Details', [roleHome, 'Complaints', selectedIssue?.id || 'Detail']],
       reports: ['Reports & Analytics', [roleHome, 'Reports & Analytics']],
       notifications: ['Notifications', [roleHome, 'Notifications']],
@@ -476,9 +482,98 @@ export function App() {
     );
   }
 
+  // Dedicated Interactive Live Application Map view for Citizens (with Back button)
+  if (user.role === 'citizen' && activeRoute === 'live-map') {
+    const handleBackFromMap = () => {
+      navigateToRoute(previousCitizenRoute || 'dashboard');
+    };
+
+    return (
+      <div className="relative min-h-screen overflow-hidden">
+        <Toaster theme="light" position="bottom-right" richColors />
+        <AndhraPradeshMapBackground
+          language={language}
+          issues={roleScopedIssues}
+          selectedDistrictId={focusedDistrictId}
+          interactiveMode
+          onSelectDistrict={(distId) => {
+            setFocusedDistrictId(distId);
+            if (distId) {
+              setDistrictFilter(distId);
+            }
+          }}
+        />
+
+        {/* Top-Left Back Button (Visible & accessible on desktop and mobile) */}
+        <div className="fixed top-4 left-4 z-40 flex items-center gap-2">
+          <Button
+            color="primary"
+            className="shadow-md"
+            onClick={handleBackFromMap}
+          >
+            <ArrowLeft className="size-4" />
+            <span>Back</span>
+          </Button>
+        </div>
+
+        {/* Top-Right Logout Button */}
+        <div className="fixed top-4 right-4 z-40 flex items-center gap-2">
+          <Button
+            color="error"
+            variant="soft"
+            className="bg-white/95 shadow-md"
+            onClick={handleLogout}
+          >
+            <LogOut className="size-4" />
+            <span>Logout</span>
+          </Button>
+        </div>
+
+        {/* Bottom Map Summary Card */}
+        <div className="fixed bottom-5 left-1/2 z-40 w-[min(640px,92vw)] -translate-x-1/2">
+          <Card className="flex flex-wrap items-center justify-between gap-3 p-4 shadow-lg">
+            <div>
+              <strong className="text-sm text-slate-900">
+                Andhra Pradesh Live Application Map (28 Districts)
+              </strong>
+              <p className="text-xs text-slate-500">
+                Showing your {roleScopedIssues.length} submitted complaint(s) across AP districts
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                color="primary"
+                variant="soft"
+                className="text-xs"
+                onClick={() => navigateToRoute('complaints')}
+              >
+                My Complaints
+              </Button>
+              <Button
+                color="neutral"
+                variant="outlined"
+                className="text-xs"
+                onClick={handleBackFromMap}
+              >
+                <ArrowLeft className="size-3.5" />
+                <span>Back to Dashboard</span>
+              </Button>
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <>
+    <div className="relative min-h-screen">
       <Toaster theme="light" position="bottom-right" richColors />
+      {/* Restored Animated AP Map Background (Soft DigiLocker Light Style) */}
+      <AndhraPradeshMapBackground
+        language={language}
+        issues={roleScopedIssues}
+        selectedDistrictId={focusedDistrictId}
+      />
       <PortalLayout
         user={user}
         language={language}
@@ -673,7 +768,7 @@ export function App() {
               <ReportIssueScreen
                 language={language}
                 user={user}
-                existingIssues={dbState.issues}
+                existingIssues={roleScopedIssues}
                 onDistrictHighlight={(id) => setFocusedDistrictId(id)}
                 onCreateIssue={handleCreateIssue}
                 onSupportExisting={handleSupportIssue}
@@ -734,7 +829,7 @@ export function App() {
           />
         )}
       </PortalLayout>
-    </>
+    </div>
   );
 }
 

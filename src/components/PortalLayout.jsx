@@ -150,7 +150,7 @@ export const PortalLayout = ({
   );
 
   return (
-    <div className="relative z-10 flex min-h-screen flex-col bg-[#f4f7fb] text-slate-900">
+    <div className="relative z-10 flex min-h-screen flex-col bg-transparent text-slate-900">
       {/* DigiLocker-style Top Government Utility Strip */}
       <div className="z-40 flex h-8 shrink-0 items-center justify-between bg-[#0f3460] px-4 text-[11px] font-medium text-white sm:px-6">
         <div className="flex items-center gap-2">
@@ -167,7 +167,7 @@ export const PortalLayout = ({
       <div className="flex min-h-0 flex-1">
         {/* Desktop Left Sidebar */}
         {sidebarOpen && (
-          <aside className="sticky top-16 hidden h-[calc(100vh-2rem)] w-64 shrink-0 border-r border-slate-200 bg-white lg:block">
+          <aside className="sticky top-16 hidden h-[calc(100vh-2rem)] w-64 shrink-0 border-r border-slate-200/90 bg-white/92 backdrop-blur-md lg:block">
             {renderSidebarContent()}
           </aside>
         )}
@@ -201,7 +201,7 @@ export const PortalLayout = ({
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Navbar */}
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200/90 bg-white/92 px-4 backdrop-blur-md sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Button
               isIcon
@@ -451,6 +451,18 @@ export const PortalLayout = ({
                 </div>
               )}
             </div>
+
+            {/* Dedicated Top-Right Logout Button (Desktop & Mobile) */}
+            <Button
+              color="error"
+              variant="soft"
+              className="h-9 shrink-0 px-2.5 text-xs sm:px-3"
+              onClick={onLogout}
+              aria-label="Logout"
+            >
+              <LogOut className="size-4" />
+              <span>Logout</span>
+            </Button>
           </div>
         </header>
 

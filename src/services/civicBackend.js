@@ -1094,30 +1094,71 @@ export async function updateSystemSettingsRecord(nextSettings, actor) {
   return nextSettings;
 }
 
-export async function hydrateFromFirestore(onUpdate) {
-  if (!isFirebaseConfigured || !db) return () => {};
+export function getAuthorizedIssuesForUser(user, allIssues = []) {
+  if (!user) return [];
+  if (user.role === 'super_admin') return allIssues;
+  if (user.role === 'admin') {
+    const assignedDist = user.districtId || user.location?.districtId;
+    const assignedDept = user.departmentId || 'all';
+    return allIssues.filter((issue) => {
+      const distMatch = !assignedDist || issue.location?.districtId === assignedDist;
+      const deptMatch = assignedDept === 'all' || issue.categoryId === assignedDept;
+      return distMatch && deptMatch;
+    });
+  }
+  return allIssues.filter((issue) => issue.createdBy === user.id);
+}
+
+export async function hydrateFromFirestore(user, onUpdate) {
+  if (!isFirebaseConfigured || !db || !user) return () => {};
   const unsubs = [];
 
   try {
-    const qIssues = query(collection(db, 'issues'), orderBy('createdAtMs', 'desc'));
+    let qIssues;
+    if (user.role === 'citizen') {
+      qIssues = query(
+        collection(db, 'issues'),
+        where('createdBy', '==', user.id)
+      );
+    } else if (user.role === 'admin') {
+      const assignedDist = user.districtId || user.location?.districtId || 'dist-ntr';
+      qIssues = query(
+        collection(db, 'issues'),
+        where('location.districtId', '==', assignedDist)
+      );
+    } else {
+      qIssues = query(collection(db, 'issues'), orderBy('createdAtMs', 'desc'));
+    }
+
     unsubs.push(
       onSnapshot(qIssues, (snap) => {
-        if (!snap.empty) {
-          const list = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
-          updateLocalDb((s) => ({ ...s, issues: list }));
-          onUpdate({ issues: list });
+        const list = snap.docs
+          .map((d) => ({ ...d.data(), id: d.id }))
+          .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+
+        if (user.role === 'super_admin') {
+          if (list.length > 0) {
+            updateLocalDb((s) => ({ ...s, issues: list }));
+            onUpdate({ issues: list });
+          }
+        } else if (list.length > 0) {
+          onUpdate({ scopedRemoteIssues: list });
         }
       })
     );
-    unsubs.push(
-      onSnapshot(collection(db, 'users'), (snap) => {
-        if (!snap.empty) {
-          const list = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
-          updateLocalDb((s) => ({ ...s, users: list }));
-          onUpdate({ users: list });
-        }
-      })
-    );
+
+    if (user.role === 'super_admin') {
+      unsubs.push(
+        onSnapshot(collection(db, 'users'), (snap) => {
+          if (!snap.empty) {
+            const list = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+            updateLocalDb((s) => ({ ...s, users: list }));
+            onUpdate({ users: list });
+          }
+        })
+      );
+    }
+
     unsubs.push(
       onSnapshot(collection(db, 'departments'), (snap) => {
         if (!snap.empty) {

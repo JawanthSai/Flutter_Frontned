@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import {
   CheckCircle2,
   Clock,
+  Compass,
   Eye,
   FilePlus2,
   FileText,
@@ -45,20 +46,29 @@ export const CitizenPortalDashboard = ({
               Welcome, {user.name}
             </h2>
             <p className="text-xs text-slate-500">
-              Register civic grievances, monitor official progress, and receive live status
-              updates.
+              View and track only your own submitted complaints from submission to resolution.
             </p>
           </div>
-          <Button
-            color="primary"
-            onClick={() => onNavigate('register-complaint')}
-          >
-            <FilePlus2 className="size-4" />
-            <span>Register New Complaint</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              color="neutral"
+              variant="outlined"
+              onClick={() => onNavigate('live-map')}
+            >
+              <Compass className="size-4 text-blue-600" />
+              <span>Live Application Map</span>
+            </Button>
+            <Button
+              color="primary"
+              onClick={() => onNavigate('register-complaint')}
+            >
+              <FilePlus2 className="size-4" />
+              <span>Register New Complaint</span>
+            </Button>
+          </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Button
             color="primary"
             variant="soft"
@@ -80,7 +90,7 @@ export const CitizenPortalDashboard = ({
             <ListChecks className="size-5 shrink-0" />
             <div>
               <div className="text-sm font-bold text-slate-900">My Complaints</div>
-              <div className="text-xs text-slate-500">{stats.total} submitted</div>
+              <div className="text-xs text-slate-500">{stats.total} submitted by you</div>
             </div>
           </Button>
           <Button
@@ -95,6 +105,20 @@ export const CitizenPortalDashboard = ({
                 Track Complaint Status
               </div>
               <div className="text-xs text-slate-500">{stats.pending} active</div>
+            </div>
+          </Button>
+          <Button
+            color="secondary"
+            variant="soft"
+            className="justify-start px-4 py-3.5 text-left"
+            onClick={() => onNavigate('live-map')}
+          >
+            <Compass className="size-5 shrink-0" />
+            <div>
+              <div className="text-sm font-bold text-slate-900">
+                Live Application Map
+              </div>
+              <div className="text-xs text-slate-500">AP 28-District View</div>
             </div>
           </Button>
         </div>
@@ -126,7 +150,12 @@ export const CitizenPortalDashboard = ({
 
       <Card className="overflow-hidden p-5">
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900">My Recent Complaints</h3>
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">My Submitted Complaints</h3>
+            <p className="text-xs text-slate-500">
+              Showing only complaints submitted by {user.name}
+            </p>
+          </div>
           <Button
             color="neutral"
             variant="outlined"
@@ -141,29 +170,60 @@ export const CitizenPortalDashboard = ({
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                <th className="px-3 py-2.5 font-semibold">ID</th>
-                <th className="px-3 py-2.5 font-semibold">Complaint Subject</th>
-                <th className="px-3 py-2.5 font-semibold">Department</th>
+                <th className="px-3 py-2.5 font-semibold">Complaint ID</th>
+                <th className="px-3 py-2.5 font-semibold">Subject</th>
+                <th className="px-3 py-2.5 font-semibold">Category &amp; Assigned Dept</th>
+                <th className="px-3 py-2.5 font-semibold">Submitted Date</th>
+                <th className="px-3 py-2.5 font-semibold">Latest Update</th>
                 <th className="px-3 py-2.5 font-semibold">Status</th>
-                <th className="px-3 py-2.5 font-semibold">Submitted</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Track</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {myIssues.map((issue) => {
                 const dept = departments.find((d) => d.id === issue.categoryId);
+                const authority =
+                  issue.location?.locationType === 'urban'
+                    ? dept?.urbanAuthority
+                    : dept?.ruralAuthority;
+                const latestUpdate =
+                  issue.updates && issue.updates.length > 0
+                    ? issue.updates[issue.updates.length - 1]
+                    : null;
                 const st = STATUS_META[issue.status] || STATUS_META.reported;
+
                 return (
                   <tr key={issue.id} className="hover:bg-slate-50">
                     <td className="px-3 py-3 font-semibold text-blue-600">{issue.id}</td>
-                    <td className="px-3 py-3 font-medium text-slate-900">{issue.title}</td>
-                    <td className="px-3 py-3 text-slate-600">{dept?.name || issue.categoryId}</td>
+                    <td className="max-w-[200px] px-3 py-3 font-medium text-slate-900">
+                      <div className="truncate">{issue.title}</div>
+                    </td>
+                    <td className="px-3 py-3">
+                      <div className="font-semibold text-slate-800">
+                        {dept?.name || issue.categoryId}
+                      </div>
+                      <div className="text-[11px] text-slate-500">{authority || '—'}</div>
+                    </td>
+                    <td className="px-3 py-3 whitespace-nowrap text-slate-500">
+                      {issue.createdAt}
+                    </td>
+                    <td className="max-w-[220px] px-3 py-3">
+                      {latestUpdate ? (
+                        <div>
+                          <div className="truncate text-slate-700">{latestUpdate.note}</div>
+                          <div className="text-[10px] text-slate-400">
+                            {latestUpdate.changedAt}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">Submitted</span>
+                      )}
+                    </td>
                     <td className="px-3 py-3">
                       <Badge color={st.tailuxColor} variant="soft">
                         {st.en}
                       </Badge>
                     </td>
-                    <td className="px-3 py-3 text-slate-500">{issue.createdAt}</td>
                     <td className="px-3 py-3 text-right">
                       <Button
                         color="primary"
@@ -180,7 +240,7 @@ export const CitizenPortalDashboard = ({
               })}
               {myIssues.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-3 py-8 text-center text-slate-400">
+                  <td colSpan={7} className="px-3 py-8 text-center text-slate-400">
                     You have not registered any complaints yet.
                   </td>
                 </tr>
@@ -192,4 +252,3 @@ export const CitizenPortalDashboard = ({
     </div>
   );
 };
-

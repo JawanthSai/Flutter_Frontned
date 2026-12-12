@@ -22,7 +22,7 @@ export const IssuesScreen = ({ language, user, issues, defaultScopeTab = 'all', 
         : getLocationName(user.location.cityId, language);
     const filteredIssues = useMemo(() => {
         return issues.filter((issue) => {
-            if (isCitizen && scopeTab === 'mine' && issue.createdBy !== user.id)
+            if (isCitizen && issue.createdBy !== user.id)
                 return false;
             if (!isCitizen && scopeTab === 'mine' && issue.status === 'resolved')
                 return false;
@@ -36,6 +36,7 @@ export const IssuesScreen = ({ language, user, issues, defaultScopeTab = 'all', 
                 return false;
             }
             if (!isAdmin &&
+                !isCitizen &&
                 selectedDistrictFilter !== 'all' &&
                 selectedDistrictFilter !== '' &&
                 issue.location.districtId !== selectedDistrictFilter) {
@@ -83,7 +84,9 @@ export const IssuesScreen = ({ language, user, issues, defaultScopeTab = 'all', 
                 ? language === 'te'
                     ? 'రాష్ట్రవ్యాప్త సమస్యలు (28 జిల్లాలు)'
                     : 'State-Wide Issues (All 28 Districts)'
-                : t.issues}
+                : language === 'te'
+                    ? 'నా ఫిర్యాదులు'
+                    : 'My Submitted Complaints'}
               </h2>
               {isAdmin && (<Badge color="secondary" variant="soft">
                   <ShieldCheck className="size-3.5"/>
@@ -108,40 +111,34 @@ export const IssuesScreen = ({ language, user, issues, defaultScopeTab = 'all', 
                     ? 'ఆంధ్రప్రదేశ్ రాష్ట్రంలోని అన్ని 28 జిల్లాల సమస్యలను ఫిల్టర్ చేసి పర్యవేక్షించండి'
                     : 'All citizen issues across 28 Andhra Pradesh districts'
                 : language === 'te'
-                    ? 'స్థాయి, విభాగం, జిల్లా మరియు స్థితి ఆధారంగా ఫిల్టర్ చేయండి'
-                    : 'Filter by Status, Category, Reported For, and AP District'}
+                    ? 'మీరు నమోదు చేసిన ఫిర్యాదుల స్థితి మరియు విభాగం వివరాలు మాత్రమే కనిపిస్తాయి'
+                    : 'Showing only complaints submitted by your account'}
             </p>
           </div>
 
-          <div className="inline-flex gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1">
-            <Button variant={scopeTab === 'all' ? 'filled' : 'flat'} color={scopeTab === 'all' ? 'primary' : 'neutral'} className="px-3.5 py-1.5 text-xs" onClick={() => setScopeTab('all')}>
-              {isAdmin
-            ? language === 'te'
-                ? 'మండల సమస్యలన్నీ'
-                : 'All Mandal'
-            : isSuperAdmin
+          {!isCitizen && (<div className="inline-flex gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1">
+              <Button variant={scopeTab === 'all' ? 'filled' : 'flat'} color={scopeTab === 'all' ? 'primary' : 'neutral'} className="px-3.5 py-1.5 text-xs" onClick={() => setScopeTab('all')}>
+                {isAdmin
                 ? language === 'te'
+                    ? 'మండల సమస్యలన్నీ'
+                    : 'All Mandal'
+                : language === 'te'
                     ? 'రాష్ట్ర సమస్యలన్నీ'
-                    : 'All State'
-                : t.allReports}
-            </Button>
-            <Button variant={scopeTab === 'mine' ? 'filled' : 'flat'} color={scopeTab === 'mine' ? 'primary' : 'neutral'} className="px-3.5 py-1.5 text-xs" onClick={() => setScopeTab('mine')}>
-              {isCitizen
-            ? t.myReports
-            : language === 'te'
-                ? 'పెండింగ్ / పురోగతి'
-                : 'Open / Pending'}
-            </Button>
-          </div>
+                    : 'All State'}
+              </Button>
+              <Button variant={scopeTab === 'mine' ? 'filled' : 'flat'} color={scopeTab === 'mine' ? 'primary' : 'neutral'} className="px-3.5 py-1.5 text-xs" onClick={() => setScopeTab('mine')}>
+                {language === 'te' ? 'పెండింగ్ / పురోగతి' : 'Open / Pending'}
+              </Button>
+            </div>)}
         </div>
 
-        <div className={`grid grid-cols-1 gap-3 ${isAdmin ? 'md:grid-cols-4' : 'md:grid-cols-5'}`}>
+        <div className={`grid grid-cols-1 gap-3 ${isAdmin || isCitizen ? 'md:grid-cols-4' : 'md:grid-cols-5'}`}>
           <div className="flex items-start gap-1.5">
             <Input rootClassName="flex-1" prefix={<Search className="size-4"/>} placeholder={language === 'te' ? 'సమస్యలను వెతకండి...' : 'Search issues or ID...'} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}/>
             <VoiceMicControl compact continuous={false} voiceLang={getDefaultVoiceLang(language)} uiLanguage={language} onAppendTranscript={(spoken) => setSearchQuery((prev) => (prev ? `${prev.trimEnd()} ${spoken}` : spoken))}/>
           </div>
 
-          {!isAdmin && (<Select value={selectedDistrictFilter || 'all'} onChange={(e) => onChangeDistrictFilter(e.target.value)}>
+          {!isAdmin && !isCitizen && (<Select value={selectedDistrictFilter || 'all'} onChange={(e) => onChangeDistrictFilter(e.target.value)}>
               <option value="all">{t.allDistricts}</option>
               {districts.map((d) => (<option key={d.id} value={d.id}>
                   {language === 'te' ? d.nameTe : d.name}
@@ -246,17 +243,13 @@ export const IssuesScreen = ({ language, user, issues, defaultScopeTab = 'all', 
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Building2 className="size-3.5 shrink-0 text-sky-600"/>
-                      <span>{authority}</span>
+                      <span>{cat ? (language === 'te' ? cat.nameTe : cat.name) : issue.categoryId} · {authority}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <UserCheck className="size-3.5 shrink-0 text-emerald-600"/>
                       <span>
-                        {issue.anonymous
-                        ? language === 'te'
-                            ? 'అజ్ఞాత పౌరుడు'
-                            : 'Anonymous Citizen'
-                        : issue.reporterDisplayName}{' '}
-                        · {t.reportedFor}: {language === 'te' ? rf.te : rf.en}
+                        Submitted: {issue.createdAt}
+                        {issue.updates?.length ? ` · Latest: ${issue.updates[issue.updates.length - 1].note}` : ''}
                       </span>
                     </div>
                   </div>
