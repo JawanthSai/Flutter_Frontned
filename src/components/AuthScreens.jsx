@@ -1,9 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Building2,
-  CheckCircle2,
   Crown,
   Eye,
   EyeOff,
@@ -28,9 +27,7 @@ import {
   formatRoleLabel,
   loginWithRoleCredentials,
   registerCitizenSelf,
-  sendCitizenPhoneOtp,
-  sendFirebasePasswordReset,
-  verifyCitizenPhoneOtp
+  sendFirebasePasswordReset
 } from '../services/civicBackend';
 import { ChainedLocationPicker } from './ChainedLocationPicker';
 import { Badge, Button, Card, Checkbox, Input, Select } from './ui';
@@ -86,7 +83,6 @@ export const AuthScreens = ({
 }) => {
   const t = UI_COPY[language];
   const [selectedRole, setSelectedRole] = useState(null);
-  const [loginMethod, setLoginMethod] = useState('email');
   const [submitting, setSubmitting] = useState(false);
 
   // Credentials state
@@ -98,12 +94,6 @@ export const AuthScreens = ({
   const [resetEmail, setResetEmail] = useState('');
   const [authError, setAuthError] = useState('');
   const [errors, setErrors] = useState({});
-
-  // Mobile OTP state (Citizen only)
-  const [phone, setPhone] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState('');
-  const otpConfirmationRef = useRef(null);
 
   // Citizen Self-Registration state
   const [fullName, setFullName] = useState('');
@@ -127,15 +117,11 @@ export const AuthScreens = ({
 
   const handleSelectRole = (role) => {
     setSelectedRole(role);
-    setLoginMethod('email');
     setForgotOpen(false);
     setIdentifier('');
     setPassword('');
     setAuthError('');
     setErrors({});
-    setOtpSent(false);
-    setOtp('');
-    otpConfirmationRef.current = null;
   };
 
   const handleBackToRolePicker = () => {
@@ -232,67 +218,6 @@ export const AuthScreens = ({
     setForgotOpen(false);
     onToast(`Password reset request recorded for ${resetEmail}`);
     setResetEmail('');
-  };
-
-  const handleSendOtp = async (e) => {
-    e.preventDefault();
-    const cleaned = phone.replace(/\D/g, '');
-    if (cleaned.length !== 10) {
-      setErrors({ phone: 'Please enter a valid 10-digit mobile number' });
-      return;
-    }
-    setErrors({});
-    setAuthError('');
-    setSubmitting(true);
-    try {
-      const result = await sendCitizenPhoneOtp({
-        phone: cleaned,
-        recaptchaContainerId: 'firebase-recaptcha-container'
-      });
-      otpConfirmationRef.current = result.confirmationResult;
-      setOtpSent(true);
-      if (result.mode === 'demo') {
-        setOtp('456789');
-        onToast(`Demo OTP 456789 ready for +91 ${cleaned}`);
-      } else {
-        setOtp('');
-        onToast(`SMS OTP sent to ${result.e164Phone}. Please check your phone.`);
-      }
-    } catch (err) {
-      otpConfirmationRef.current = null;
-      setOtpSent(false);
-      setAuthError(
-        err instanceof Error ? err.message : 'Unable to send OTP SMS. Please check Firebase Phone Auth settings.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    if (otp.replace(/\D/g, '').length !== 6) {
-      setErrors({ otp: 'Please enter the 6-digit verification OTP' });
-      return;
-    }
-    setErrors({});
-    setAuthError('');
-    setSubmitting(true);
-    try {
-      const profile = await verifyCitizenPhoneOtp({
-        confirmationResult: otpConfirmationRef.current,
-        otp,
-        phone,
-        language
-      });
-      otpConfirmationRef.current = null;
-      onToast(`Welcome, ${profile.name}! Mobile OTP verified.`);
-      onLoginSuccess(profile, rememberMe);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'OTP verification failed.');
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   const handleRegisterSubmit = async (e) => {
@@ -626,43 +551,12 @@ export const AuthScreens = ({
                       ? 'Authenticate with your Super Admin username and password'
                       : selectedRole === 'admin'
                         ? 'Authenticate with your Government Admin username and password'
-                        : 'Sign in with your Email/Username & password, or Mobile OTP'}
+                        : 'Sign in with your Email ID or Username and password'}
                   </p>
                 </div>
               </div>
 
               <Card className="mt-5 p-5 sm:p-6">
-                {selectedRole === 'citizen' && (
-                  <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-lg border border-slate-200 bg-slate-100 p-1">
-                    <Button
-                      variant={loginMethod === 'email' ? 'filled' : 'flat'}
-                      color={loginMethod === 'email' ? 'primary' : 'neutral'}
-                      className="py-1.5 text-xs"
-                      onClick={() => {
-                        setLoginMethod('email');
-                        setErrors({});
-                        setAuthError('');
-                      }}
-                    >
-                      <Mail className="size-3.5" />
-                      <span>Email & Password</span>
-                    </Button>
-                    <Button
-                      variant={loginMethod === 'otp' ? 'filled' : 'flat'}
-                      color={loginMethod === 'otp' ? 'primary' : 'neutral'}
-                      className="py-1.5 text-xs"
-                      onClick={() => {
-                        setLoginMethod('otp');
-                        setErrors({});
-                        setAuthError('');
-                      }}
-                    >
-                      <Phone className="size-3.5" />
-                      <span>{t.otpTab}</span>
-                    </Button>
-                  </div>
-                )}
-
                 {selectedRole === 'admin' && (
                   <div className="mb-4 flex items-start gap-2.5 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-800">
                     <Building2 className="mt-0.5 size-4 shrink-0 text-sky-600" />
@@ -689,181 +583,109 @@ export const AuthScreens = ({
                   </div>
                 )}
 
-                {selectedRole !== 'citizen' || loginMethod === 'email' ? (
-                  forgotOpen ? (
-                    <form onSubmit={handleSendResetLink} className="space-y-4">
-                      <Input
-                        label={t.emailLabel}
-                        type="email"
-                        prefix={<Mail className="size-4" />}
-                        placeholder="you@example.com"
-                        value={resetEmail}
-                        onChange={(e) => setResetEmail(e.target.value)}
-                      />
-                      <div className="flex gap-2">
-                        <Button
-                          type="submit"
-                          color="primary"
-                          disabled={submitting}
-                          className="h-10 flex-1"
-                        >
-                          <Send className="size-4" />
-                          <span>Send Reset Link</span>
-                        </Button>
-                        <Button
-                          color="neutral"
-                          variant="outlined"
-                          onClick={() => setForgotOpen(false)}
-                        >
-                          <RotateCcw className="size-4" />
-                          <span>Back</span>
-                        </Button>
-                      </div>
-                    </form>
-                  ) : (
-                    <form onSubmit={handleCredentialLogin} className="space-y-4">
-                      <Input
-                        label={selectedRole === 'citizen' ? 'Email ID or Username' : 'Username'}
-                        type="text"
-                        autoComplete="username"
-                        prefix={<User className="size-4" />}
-                        placeholder={
-                          selectedRole === 'super_admin'
-                            ? 'superadmin'
-                            : selectedRole === 'admin'
-                              ? 'admin_ntr'
-                              : 'kj.citizen@apcivic.demo'
-                        }
-                        value={identifier}
-                        error={errors.identifier}
-                        onChange={(e) => setIdentifier(e.target.value)}
-                      />
-
-                      <Input
-                        label={t.passwordLabel}
-                        type={showPassword ? 'text' : 'password'}
-                        autoComplete="current-password"
-                        prefix={<Lock className="size-4" />}
-                        suffix={
-                          <Button
-                            isIcon
-                            unstyled
-                            type="button"
-                            aria-label="Toggle password visibility"
-                            className="pointer-events-auto text-slate-400 hover:text-slate-700"
-                            onClick={() => setShowPassword((v) => !v)}
-                          >
-                            {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                          </Button>
-                        }
-                        placeholder="Enter Password"
-                        value={password}
-                        error={errors.password}
-                        onChange={(e) => setPassword(e.target.value)}
-                      />
-
-                      <div className="flex items-center justify-between gap-2 pt-0.5">
-                        <Checkbox
-                          checked={rememberMe}
-                          color="primary"
-                          onChange={(e) => setRememberMe(e.target.checked)}
-                          label={t.rememberMe}
-                        />
-                        {selectedRole === 'citizen' && (
-                          <Button
-                            variant="flat"
-                            color="neutral"
-                            className="px-2 py-1 text-xs"
-                            onClick={() => {
-                              setResetEmail(identifier.includes('@') ? identifier : '');
-                              setForgotOpen(true);
-                            }}
-                          >
-                            <KeyRound className="size-3.5" />
-                            <span>{t.forgotPassword}</span>
-                          </Button>
-                        )}
-                      </div>
-
+                {forgotOpen ? (
+                  <form onSubmit={handleSendResetLink} className="space-y-4">
+                    <Input
+                      label={t.emailLabel}
+                      type="email"
+                      prefix={<Mail className="size-4" />}
+                      placeholder="you@example.com"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                    />
+                    <div className="flex gap-2">
                       <Button
                         type="submit"
                         color="primary"
                         disabled={submitting}
-                        className="mt-2 h-10 w-full"
+                        className="h-10 flex-1"
                       >
-                        <LogIn className="size-4" />
-                        <span>{submitting ? 'Signing In...' : t.signIn}</span>
+                        <Send className="size-4" />
+                        <span>Send Reset Link</span>
                       </Button>
-                    </form>
-                  )
+                      <Button
+                        color="neutral"
+                        variant="outlined"
+                        onClick={() => setForgotOpen(false)}
+                      >
+                        <RotateCcw className="size-4" />
+                        <span>Back</span>
+                      </Button>
+                    </div>
+                  </form>
                 ) : (
-                  <form
-                    onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}
-                    className="space-y-4"
-                  >
+                  <form onSubmit={handleCredentialLogin} className="space-y-4">
                     <Input
-                      label={t.mobileLabel}
-                      type="tel"
-                      maxLength={10}
-                      disabled={otpSent || submitting}
-                      prefix={<Phone className="size-4" />}
-                      value={phone}
-                      error={errors.phone}
-                      onChange={(e) => setPhone(e.target.value.replace(/[^0-9]/g, ''))}
-                      placeholder="8328427659"
+                      label={selectedRole === 'citizen' ? 'Email ID or Username' : 'Username'}
+                      type="text"
+                      autoComplete="username"
+                      prefix={<User className="size-4" />}
+                      placeholder={
+                        selectedRole === 'super_admin'
+                          ? 'superadmin'
+                          : selectedRole === 'admin'
+                            ? 'admin_ntr'
+                            : 'kj.citizen@apcivic.demo'
+                      }
+                      value={identifier}
+                      error={errors.identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
                     />
 
-                    {otpSent && (
-                      <div className="space-y-1.5">
-                        <Input
-                          label={isFirebaseConfigured ? 'Enter 6-Digit SMS OTP' : 'Enter 6-Digit OTP (456789)'}
-                          maxLength={6}
-                          prefix={<KeyRound className="size-4" />}
-                          value={otp}
-                          error={errors.otp}
-                          onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ''))}
-                          placeholder={isFirebaseConfigured ? 'Enter SMS code' : '456789'}
-                        />
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <div className="flex items-center gap-1.5 text-emerald-600">
-                            <CheckCircle2 className="size-3.5" />
-                            <span>
-                              {isFirebaseConfigured
-                                ? `SMS OTP sent to +91 ${phone}.`
-                                : 'Demo OTP filled for local mode.'}
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={submitting}
-                            onClick={() => {
-                              setOtpSent(false);
-                              setOtp('');
-                              setAuthError('');
-                              setErrors({});
-                              otpConfirmationRef.current = null;
-                            }}
-                            className="font-medium text-blue-600 hover:underline"
-                          >
-                            Change / Resend
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                    <Input
+                      label={t.passwordLabel}
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      prefix={<Lock className="size-4" />}
+                      suffix={
+                        <Button
+                          isIcon
+                          unstyled
+                          type="button"
+                          aria-label="Toggle password visibility"
+                          className="pointer-events-auto text-slate-400 hover:text-slate-700"
+                          onClick={() => setShowPassword((v) => !v)}
+                        >
+                          {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                        </Button>
+                      }
+                      placeholder="Enter Password"
+                      value={password}
+                      error={errors.password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
 
-                    <div id="firebase-recaptcha-container" />
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <Checkbox
+                        checked={rememberMe}
+                        color="primary"
+                        onChange={(e) => setRememberMe(e.target.checked)}
+                        label={t.rememberMe}
+                      />
+                      {selectedRole === 'citizen' && (
+                        <Button
+                          variant="flat"
+                          color="neutral"
+                          className="px-2 py-1 text-xs"
+                          onClick={() => {
+                            setResetEmail(identifier.includes('@') ? identifier : '');
+                            setForgotOpen(true);
+                          }}
+                        >
+                          <KeyRound className="size-3.5" />
+                          <span>{t.forgotPassword}</span>
+                        </Button>
+                      )}
+                    </div>
 
-                    <Button type="submit" color="primary" disabled={submitting} className="h-10 w-full">
-                      {otpSent ? <CheckCircle2 className="size-4" /> : <Send className="size-4" />}
-                      <span>
-                        {submitting
-                          ? otpSent
-                            ? 'Verifying OTP...'
-                            : 'Sending SMS OTP...'
-                          : otpSent
-                            ? t.verifyOtp
-                            : t.sendOtp}
-                      </span>
+                    <Button
+                      type="submit"
+                      color="primary"
+                      disabled={submitting}
+                      className="mt-2 h-10 w-full"
+                    >
+                      <LogIn className="size-4" />
+                      <span>{submitting ? 'Signing In...' : t.signIn}</span>
                     </Button>
                   </form>
                 )}
