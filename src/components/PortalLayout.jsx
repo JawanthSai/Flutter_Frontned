@@ -150,13 +150,27 @@ export const PortalLayout = ({
   );
 
   return (
-    <div className="relative z-10 flex min-h-screen bg-slate-50 text-slate-900">
-      {/* Desktop Left Sidebar */}
-      {sidebarOpen && (
-        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-slate-200 bg-slate-100/75 lg:block">
-          {renderSidebarContent()}
-        </aside>
-      )}
+    <div className="relative z-10 flex min-h-screen flex-col bg-[#f4f7fb] text-slate-900">
+      {/* DigiLocker-style Top Government Utility Strip */}
+      <div className="z-40 flex h-8 shrink-0 items-center justify-between bg-[#0f3460] px-4 text-[11px] font-medium text-white sm:px-6">
+        <div className="flex items-center gap-2">
+          <span className="inline-block size-2 rounded-full bg-[#00c2cb]" />
+          <span>Government of Andhra Pradesh · Digital Citizen Governance</span>
+        </div>
+        <div className="hidden items-center gap-4 sm:flex">
+          <span>Helpline: {portalSettings?.helplineNumber || '1902'}</span>
+          <span className="text-white/40">|</span>
+          <span>28 Districts Unified Portal</span>
+        </div>
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        {/* Desktop Left Sidebar */}
+        {sidebarOpen && (
+          <aside className="sticky top-16 hidden h-[calc(100vh-2rem)] w-64 shrink-0 border-r border-slate-200 bg-white lg:block">
+            {renderSidebarContent()}
+          </aside>
+        )}
 
       {/* Mobile Drawer */}
       {mobileOpen && (
@@ -480,6 +494,8 @@ export const PortalLayout = ({
           {children}
         </main>
       </div>
+      </div>
     </div>
   );
 };
+

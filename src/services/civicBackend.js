@@ -1094,106 +1094,30 @@ export async function updateSystemSettingsRecord(nextSettings, actor) {
   return nextSettings;
 }
 
-/**
- * Backend-filtered query for Citizens: strictly returns only complaints
- * created by the authenticated citizen (Firestore `where('createdBy', '==', uid)`
- * or filtered persistent local store).
- */
-export async function fetchScopedIssuesFromBackend(user) {
-  if (!user) return [];
-  const localDb = loadLocalDb();
-
-  if (isFirebaseConfigured && db) {
-    try {
-      let qIssues;
-      if (user.role === 'citizen') {
-        qIssues = query(
-          collection(db, 'issues'),
-          where('createdBy', '==', user.id)
-        );
-      } else if (user.role === 'admin') {
-        const dist = user.districtId || user.location?.districtId;
-        qIssues = dist
-          ? query(
-              collection(db, 'issues'),
-              where('location.districtId', '==', dist)
-            )
-          : query(collection(db, 'issues'), orderBy('createdAtMs', 'desc'));
-      } else {
-        qIssues = query(collection(db, 'issues'), orderBy('createdAtMs', 'desc'));
-      }
-      const snap = await getDocs(qIssues);
-      if (!snap.empty) {
-        const remote = snap.docs
-          .map((d) => ({ ...d.data(), id: d.id }))
-          .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-        return remote;
-      }
-    } catch {
-      // Fallback to local backend filtering
-    }
-  }
-
-  if (user.role === 'citizen') {
-    return localDb.issues.filter((i) => i.createdBy === user.id);
-  }
-  if (user.role === 'admin') {
-    const dist = user.districtId || user.location?.districtId;
-    const dept = user.departmentId || 'all';
-    return localDb.issues.filter(
-      (i) =>
-        (!dist || i.location?.districtId === dist) &&
-        (dept === 'all' || i.categoryId === dept)
-    );
-  }
-  return localDb.issues;
-}
-
-export async function hydrateFromFirestore(user, onUpdate) {
-  if (!isFirebaseConfigured || !db || !user) return () => {};
+export async function hydrateFromFirestore(onUpdate) {
+  if (!isFirebaseConfigured || !db) return () => {};
   const unsubs = [];
 
   try {
-    const qIssues =
-      user.role === 'citizen'
-        ? query(collection(db, 'issues'), where('createdBy', '==', user.id))
-        : user.role === 'admin' && (user.districtId || user.location?.districtId)
-          ? query(
-              collection(db, 'issues'),
-              where(
-                'location.districtId',
-                '==',
-                user.districtId || user.location?.districtId
-              )
-            )
-          : query(collection(db, 'issues'), orderBy('createdAtMs', 'desc'));
-
+    const qIssues = query(collection(db, 'issues'), orderBy('createdAtMs', 'desc'));
     unsubs.push(
       onSnapshot(qIssues, (snap) => {
         if (!snap.empty) {
-          const list = snap.docs
-            .map((d) => ({ ...d.data(), id: d.id }))
-            .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-          if (user.role === 'super_admin') {
-            updateLocalDb((s) => ({ ...s, issues: list }));
-          }
+          const list = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+          updateLocalDb((s) => ({ ...s, issues: list }));
           onUpdate({ issues: list });
         }
       })
     );
-
-    if (user.role === 'super_admin' || user.role === 'admin') {
-      unsubs.push(
-        onSnapshot(collection(db, 'users'), (snap) => {
-          if (!snap.empty) {
-            const list = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
-            updateLocalDb((s) => ({ ...s, users: list }));
-            onUpdate({ users: list });
-          }
-        })
-      );
-    }
-
+    unsubs.push(
+      onSnapshot(collection(db, 'users'), (snap) => {
+        if (!snap.empty) {
+          const list = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+          updateLocalDb((s) => ({ ...s, users: list }));
+          onUpdate({ users: list });
+        }
+      })
+    );
     unsubs.push(
       onSnapshot(collection(db, 'departments'), (snap) => {
         if (!snap.empty) {

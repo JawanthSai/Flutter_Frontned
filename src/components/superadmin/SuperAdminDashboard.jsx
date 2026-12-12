@@ -325,3 +325,4 @@ export const SuperAdminDashboard = ({
     </div>
   );
 };
+

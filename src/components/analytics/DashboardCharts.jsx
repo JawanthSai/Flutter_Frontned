@@ -484,3 +484,4 @@ export const SuperAdminChartsGrid = ({ issues, users, departments, districts }) 
     </div>
   );
 };
+

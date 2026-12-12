@@ -382,3 +382,4 @@ export const CitizenManagementPage = ({
     </div>
   );
 };
+

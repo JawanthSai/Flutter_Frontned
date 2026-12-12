@@ -13,7 +13,7 @@ export const Checkbox = forwardRef(({ variant = 'basic', unstyled, color = 'prim
         ], className)} {...rest}/>);
     if (!label)
         return box;
-    return (<label className="input-label inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600 select-none dark:text-slate-300">
+    return (<label className="input-label inline-flex cursor-pointer items-center gap-2 text-xs text-slate-600 select-none">
         {box}
         <span>{label}</span>
       </label>);

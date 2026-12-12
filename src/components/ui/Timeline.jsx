@@ -40,13 +40,13 @@ export const TimelineItem = ({ children, title, time, point, color = 'neutral', 
       {point || pointNode}
       <div className="timeline-item-content-wrappper">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-          <h4 className="font-semibold leading-none text-slate-900 dark:text-white">{title}</h4>
-          {parsedTime && (<span className="text-xs text-slate-500 dark:text-slate-400">
+          <h4 className="font-semibold leading-none text-slate-900">{title}</h4>
+          {parsedTime && (<span className="text-xs text-slate-500">
               {parsedTime}
               {typeof time === 'string' && parsedTime !== time ? ` · ${time}` : ''}
             </span>)}
         </div>
-        <div className="timeline-item-content py-1 text-sm text-slate-700 dark:text-slate-200">
+        <div className="timeline-item-content py-1 text-sm text-slate-700">
           {children}
         </div>
       </div>

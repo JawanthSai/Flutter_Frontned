@@ -302,7 +302,19 @@ export const AuthScreens = ({
   };
 
   return (
-    <main className="relative z-10 flex min-h-screen w-full">
+    <div className="relative z-10 flex min-h-screen w-full flex-col">
+      {/* DigiLocker-style Top Government Strip */}
+      <div className="flex h-8 shrink-0 items-center justify-between bg-[#0f3460] px-4 text-[11px] font-medium text-white sm:px-8">
+        <div className="flex items-center gap-2">
+          <span className="inline-block size-2 rounded-full bg-[#00c2cb]" />
+          <span>Government of Andhra Pradesh · Official Civic Governance Portal</span>
+        </div>
+        <span className="hidden sm:inline text-sky-200">
+          Helpline: 1902 · 28 Districts
+        </span>
+      </div>
+
+      <main className="flex w-full flex-1">
       {/* Left Light-Theme Civic Stage */}
       <div className="relative hidden flex-1 flex-col justify-between p-8 lg:flex xl:p-12">
         <div className="flex items-center justify-between">
@@ -845,6 +857,7 @@ export const AuthScreens = ({
           <span>Terms of Service</span>
         </div>
       </div>
-    </main>
+      </main>
+    </div>
   );
 };

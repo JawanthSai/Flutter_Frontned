@@ -13,7 +13,7 @@ export const Switch = forwardRef(({ variant = 'basic', unstyled, color = 'primar
         ], className)} {...rest}/>);
     if (!label)
         return inputEl;
-    return (<label className="input-label inline-flex cursor-pointer items-center gap-2.5 text-sm text-slate-700 dark:text-slate-200">
+    return (<label className="input-label inline-flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
         {inputEl}
         <span className="label select-none">{label}</span>
       </label>);
