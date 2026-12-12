@@ -631,19 +631,54 @@ export async function loginWithCitizenOtp({ phone, language = 'en' }) {
   return citizen;
 }
 
-export async function registerCitizenSelf({
+export async function registerRoleAccount({
+  role = 'citizen',
   name,
+  username = '',
   phone,
   email,
   password,
   location,
+  districtId,
+  departmentId = 'all',
   citizenCategory = 'General',
   language = 'en'
 }) {
   const cleanEmail = email.trim().toLowerCase();
-  const usernameBase = cleanEmail.split('@')[0].replace(/[^a-z0-9_]/g, '_') || 'citizen';
+  const safeRole = role === 'super_admin' || role === 'admin' ? role : 'citizen';
+  const emailBase = cleanEmail.split('@')[0].replace(/[^a-z0-9_]/g, '_') || safeRole;
+  const requestedUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+
+  if (safeRole !== 'citizen' && requestedUsername.length < 3) {
+    throw new Error('Username must be at least 3 characters (letters, numbers, or underscores).');
+  }
+
+  const resolvedLocation =
+    safeRole === 'super_admin'
+      ? { locationType: 'urban', stateId: 'state-ap', districtId: 'dist-ntr' }
+      : safeRole === 'admin'
+        ? {
+            locationType: 'rural',
+            stateId: 'state-ap',
+            districtId: districtId || location?.districtId || 'dist-ntr'
+          }
+        : sanitizeForFirestore(location) || DEFAULT_LOCATION;
+
+  const permissions =
+    safeRole === 'super_admin'
+      ? ['all']
+      : safeRole === 'admin'
+        ? ['view_issues', 'update_status', 'add_notes']
+        : ['submit_issue', 'view_own_issues'];
 
   if (isFirebaseConfigured && auth && db) {
+    if (requestedUsername) {
+      const existingUsername = await getDoc(doc(db, 'usernames', requestedUsername));
+      if (existingUsername.exists()) {
+        throw new Error(`Username "${requestedUsername}" is already taken. Please choose another username.`);
+      }
+    }
+
     let cred;
     try {
       cred = await createUserWithEmailAndPassword(auth, cleanEmail, password);
@@ -658,66 +693,80 @@ export async function registerCitizenSelf({
             await updateProfile(cred.user, { displayName: name.trim() });
           } else {
             await signOut(auth);
-            throw mapFirebaseAuthError(err, 'citizen');
+            throw mapFirebaseAuthError(err, safeRole);
           }
         } catch (recoveryErr) {
           if (recoveryErr?.code === 'auth/invalid-credential' || recoveryErr?.code === 'auth/wrong-password') {
-            throw mapFirebaseAuthError(err, 'citizen');
+            throw mapFirebaseAuthError(err, safeRole);
           }
-          throw mapFirebaseAuthError(recoveryErr, 'citizen');
+          throw mapFirebaseAuthError(recoveryErr, safeRole);
         }
       } else {
-        throw mapFirebaseAuthError(err, 'citizen');
+        throw mapFirebaseAuthError(err, safeRole);
       }
     }
 
-    const cleanLocation = sanitizeForFirestore(location) || DEFAULT_LOCATION;
+    const finalUsername =
+      requestedUsername || `${emailBase}_${cred.user.uid.slice(0, 4)}`.toLowerCase();
+
     const profile = {
       id: cred.user.uid,
-      username: `${usernameBase}_${cred.user.uid.slice(0, 4)}`.toLowerCase(),
+      username: finalUsername,
       name: name.trim(),
       phone,
       email: cleanEmail,
-      role: 'citizen',
+      role: safeRole,
       status: 'active',
-      citizenCategory,
-      userType: cleanLocation.locationType,
-      districtId: cleanLocation.districtId,
-      departmentId: 'all',
-      permissions: ['submit_issue', 'view_own_issues'],
+      citizenCategory: safeRole === 'citizen' ? citizenCategory : undefined,
+      userType: resolvedLocation.locationType || 'rural',
+      districtId:
+        safeRole === 'super_admin'
+          ? 'all'
+          : resolvedLocation.districtId || 'dist-ntr',
+      departmentId: safeRole === 'admin' ? departmentId || 'all' : 'all',
+      permissions,
       language,
       createdAtMs: Date.now(),
       createdAt: nowLabel(),
       lastLoginAt: nowLabel(),
-      location: cleanLocation
+      location: resolvedLocation
     };
 
     await setDoc(doc(db, 'users', cred.user.uid), {
       ...profile,
       createdAtServer: serverTimestamp()
     });
-    await setDoc(doc(db, 'usernames', profile.username), {
+    await setDoc(doc(db, 'usernames', finalUsername), {
       email: cleanEmail,
-      role: 'citizen',
+      role: safeRole,
       uid: cred.user.uid
     });
+    updateLocalDb((state) => ({
+      ...state,
+      users: [sanitizeForFirestore(profile), ...state.users.filter((u) => u.id !== profile.id)]
+    }));
     await pushNotification({
-      title: 'New Citizen Self-Registered',
-      message: `${profile.name} registered from ${profile.districtId}.`,
+      title: `New ${formatRoleLabel(safeRole)} Registered`,
+      message: `${profile.name} (@${finalUsername}) joined the portal.`,
       targetRole: 'super_admin',
       districtId: profile.districtId
     });
     await appendAuditLog({
-      action: 'CITIZEN_SELF_REGISTERED',
+      action:
+        safeRole === 'super_admin'
+          ? 'SUPER_ADMIN_SELF_REGISTERED'
+          : safeRole === 'admin'
+            ? 'ADMIN_SELF_REGISTERED'
+            : 'CITIZEN_SELF_REGISTERED',
       actorName: profile.name,
-      actorRole: 'citizen',
-      target: profile.email,
-      details: `Citizen registered under ${citizenCategory} category.`
+      actorRole: safeRole,
+      target: finalUsername,
+      details: `${formatRoleLabel(safeRole)} account registered.`
     });
-    return profile;
+    return sanitizeForFirestore(profile);
   }
 
-  if (!isFirebaseConfigured) {
+  if (!isFirebaseConfigured && safeRole === 'citizen') {
     const apiRes = await apiRequest('/api/auth/register', {
       method: 'POST',
       authRequired: false,
@@ -726,7 +775,7 @@ export async function registerCitizenSelf({
         phone,
         email: cleanEmail,
         password,
-        location,
+        location: resolvedLocation,
         citizenCategory,
         language
       }
@@ -739,30 +788,38 @@ export async function registerCitizenSelf({
   }
 
   const localDb = loadLocalDb();
+  const finalUsername =
+    requestedUsername || `${emailBase}_${String(Date.now()).slice(-3)}`.toLowerCase();
   if (localDb.users.some((u) => (u.email || '').toLowerCase() === cleanEmail)) {
     throw new Error('An account with this email address already exists.');
   }
+  if (localDb.users.some((u) => (u.username || '').toLowerCase() === finalUsername)) {
+    throw new Error(`Username "${finalUsername}" is already taken.`);
+  }
 
-  const id = `usr-${Date.now()}`;
+  const id = `${safeRole === 'admin' ? 'adm' : safeRole === 'super_admin' ? 'sup' : 'usr'}-${Date.now()}`;
   const profile = {
     id,
-    username: `${usernameBase}_${String(Date.now()).slice(-3)}`,
+    username: finalUsername,
     name: name.trim(),
     phone,
     email: cleanEmail,
-    role: 'citizen',
+    role: safeRole,
     status: 'active',
-    citizenCategory,
-    userType: location.locationType,
-    districtId: location.districtId,
-    departmentId: 'all',
-    permissions: ['submit_issue', 'view_own_issues'],
+    citizenCategory: safeRole === 'citizen' ? citizenCategory : undefined,
+    userType: resolvedLocation.locationType || 'rural',
+    districtId:
+      safeRole === 'super_admin'
+        ? 'all'
+        : resolvedLocation.districtId || 'dist-ntr',
+    departmentId: safeRole === 'admin' ? departmentId || 'all' : 'all',
+    permissions,
     language,
     passwordHash: password,
     createdAtMs: Date.now(),
     createdAt: nowLabel(),
     lastLoginAt: nowLabel(),
-    location
+    location: resolvedLocation
   };
 
   updateLocalDb((state) => ({
@@ -771,20 +828,28 @@ export async function registerCitizenSelf({
   }));
 
   await pushNotification({
-    title: 'New Citizen Registered',
-    message: `${profile.name} (${citizenCategory}) joined the portal.`,
+    title: `New ${formatRoleLabel(safeRole)} Registered`,
+    message: `${profile.name} (@${finalUsername}) joined the portal.`,
     targetRole: 'super_admin',
     districtId: profile.districtId
   });
   await appendAuditLog({
-    action: 'CITIZEN_SELF_REGISTERED',
+    action:
+      safeRole === 'super_admin'
+        ? 'SUPER_ADMIN_SELF_REGISTERED'
+        : safeRole === 'admin'
+          ? 'ADMIN_SELF_REGISTERED'
+          : 'CITIZEN_SELF_REGISTERED',
     actorName: profile.name,
-    actorRole: 'citizen',
-    target: profile.email,
-    details: `Citizen self-registered under ${citizenCategory} category.`
+    actorRole: safeRole,
+    target: finalUsername,
+    details: `${formatRoleLabel(safeRole)} account registered.`
   });
-
   return profile;
+}
+
+export async function registerCitizenSelf(params) {
+  return registerRoleAccount({ ...params, role: 'citizen' });
 }
 
 export async function registerUserBySuperAdmin({

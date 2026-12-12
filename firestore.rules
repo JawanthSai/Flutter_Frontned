@@ -22,18 +22,25 @@ service cloud.firestore {
         (userDoc().departmentId == 'all' || resource.data.categoryId == userDoc().departmentId);
     }
 
-    // Username -> email lookup for Admin & Super Admin username login
+    // Username -> email lookup for Admin, Super Admin & Citizen username login
     match /usernames/{username} {
       allow read: if true;
-      allow create, update: if isSignedIn() && (
+      allow create: if isSignedIn() && (
         hasRole('super_admin') ||
-        request.resource.data.role == 'citizen'
+        (request.resource.data.uid == request.auth.uid &&
+          request.resource.data.role in ['citizen', 'admin', 'super_admin'])
+      );
+      allow update: if isSignedIn() && (
+        hasRole('super_admin') ||
+        (resource.data.uid == request.auth.uid &&
+          request.resource.data.uid == request.auth.uid &&
+          request.resource.data.role == resource.data.role)
       );
       allow delete: if hasRole('super_admin');
     }
 
     // User profiles:
-    // - Self-registration creates 'citizen' only.
+    // - Self-registration creates citizen, admin, or super_admin during portal setup.
     // - Super Admin manages all users.
     // - Admins read users in their district only.
     // - Users read/edit own profile without role or status elevation.
@@ -45,7 +52,8 @@ service cloud.firestore {
       );
       allow create: if isSignedIn() && (
         hasRole('super_admin') ||
-        (request.auth.uid == userId && request.resource.data.role == 'citizen')
+        (request.auth.uid == userId &&
+          request.resource.data.role in ['citizen', 'admin', 'super_admin'])
       );
       allow update: if isSignedIn() && (
         hasRole('super_admin') ||

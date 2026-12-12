@@ -1,0 +1,51 @@
+[debug] [2026-12-12T09:21:53.804Z] ----------------------------------------------------------------------
+[debug] [2026-12-12T09:21:53.808Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\User\AppData\Local\npm-cache\_npx\7750544ccf494d8b\node_modules\firebase-tools\lib\bin\firebase.js deploy --only firestore:rules,hosting --project flutter-9a127
+[debug] [2026-12-12T09:21:53.809Z] CLI Version:   15.39.0
+[debug] [2026-12-12T09:21:53.809Z] Platform:      win32
+[debug] [2026-12-12T09:21:53.809Z] Node Version:  v24.16.0
+[debug] [2026-12-12T09:21:53.810Z] Detected Agent: antigravity
+[debug] [2026-12-12T09:21:53.810Z] Time:          Sat Dec 12 2026 14:51:53 GMT+0530 (India Standard Time)
+[debug] [2026-12-12T09:21:53.810Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-12T09:21:59.231Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-12T09:21:59.232Z] > authorizing via signed-in user (jaswanthkolla143@gmail.com)
+[debug] [2026-12-12T09:21:59.232Z] [iam] checking project flutter-9a127 for permissions ["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-12T09:21:59.268Z] Checked if tokens are valid: false, expires at: 1797067504356
+[debug] [2026-12-12T09:21:59.268Z] Checked if tokens are valid: false, expires at: 1797067504356
+[debug] [2026-12-12T09:21:59.269Z] > refreshing access token with scopes: []
+[debug] [2026-12-12T09:21:59.272Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-12-12T09:21:59.272Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-12T09:21:59.543Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2026-12-12T09:21:59.544Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-12T09:21:59.574Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/flutter-9a127:testIamPermissions [none]
+[debug] [2026-12-12T09:21:59.575Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/flutter-9a127:testIamPermissions  x-goog-user-project=flutter-9a127
+[debug] [2026-12-12T09:21:59.575Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/flutter-9a127:testIamPermissions {"permissions":["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-12T09:22:01.018Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/flutter-9a127:testIamPermissions 200
+[debug] [2026-12-12T09:22:01.018Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/flutter-9a127:testIamPermissions {"permissions":["datastore.indexes.create","datastore.indexes.delete","datastore.indexes.list","datastore.indexes.update","firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-12T09:22:01.021Z] Checked if tokens are valid: true, expires at: 1797070918544
+[debug] [2026-12-12T09:22:01.021Z] Checked if tokens are valid: true, expires at: 1797070918544
+[debug] [2026-12-12T09:22:01.022Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/flutter-9a127 [none]
+[debug] [2026-12-12T09:22:01.516Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/flutter-9a127 200
+[debug] [2026-12-12T09:22:01.517Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/flutter-9a127 {"projectId":"flutter-9a127","projectNumber":"681492644511","displayName":"fLUTTER","name":"projects/flutter-9a127","resources":{"hostingSite":"flutter-9a127"},"state":"ACTIVE","labels":{"firebase":"enabled"},"etag":"1_77ddedcb-cf70-4cbe-a729-2ecbfab30b81"}
+[info] 
+[info] === Deploying to 'flutter-9a127'...
+[info] 
+[info] i  deploying firestore, hosting 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[info] i  firestore: ensuring required API firestore.googleapis.com is enabled... 
+[debug] [2026-12-12T09:22:01.526Z] Checked if tokens are valid: true, expires at: 1797070918544
+[debug] [2026-12-12T09:22:01.527Z] Checked if tokens are valid: true, expires at: 1797070918544
+[debug] [2026-12-12T09:22:01.527Z] >>> [apiv2][query] GET https://firestore.googleapis.com/v1/projects/flutter-9a127/databases/default [none]
+[debug] [2026-12-12T09:22:01.732Z] <<< [apiv2][status] GET https://firestore.googleapis.com/v1/projects/flutter-9a127/databases/default 200
+[debug] [2026-12-12T09:22:01.732Z] <<< [apiv2][body] GET https://firestore.googleapis.com/v1/projects/flutter-9a127/databases/default {"name":"projects/flutter-9a127/databases/default","uid":"f48025d9-d01a-47ba-bb78-d1e0cf8768af","createTime":"2026-12-08T04:51:56.710358Z","updateTime":"2026-12-08T04:51:56.710358Z","locationId":"asia-south1","type":"FIRESTORE_NATIVE","concurrencyMode":"OPTIMISTIC","versionRetentionPeriod":"3600s","earliestVersionTime":"2026-12-12T08:21:59.102369Z","appEngineIntegrationMode":"DISABLED","pointInTimeRecoveryEnablement":"POINT_IN_TIME_RECOVERY_DISABLED","deleteProtectionState":"DELETE_PROTECTION_DISABLED","databaseEdition":"ENTERPRISE","freeTier":true,"realtimeUpdatesMode":"REALTIME_UPDATES_MODE_ENABLED","firestoreDataAccessMode":"DATA_ACCESS_MODE_ENABLED","mongodbCompatibleDataAccessMode":"DATA_ACCESS_MODE_DISABLED","etag":"IPuSxbnFzZgDMPzE1rqEw5gD"}
+[info] i  cloud.firestore: checking firestore.rules for compilation errors... 
+[debug] [2026-12-12T09:22:01.733Z] Checked if tokens are valid: true, expires at: 1797070918544
+[debug] [2026-12-12T09:22:01.733Z] Checked if tokens are valid: true, expires at: 1797070918544
+[debug] [2026-12-12T09:22:01.733Z] >>> [apiv2][query] POST https://firebaserules.googleapis.com/v1/projects/flutter-9a127:test [none]
+[debug] [2026-12-12T09:22:01.733Z] >>> [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/flutter-9a127:test [omitted]
+[debug] [2026-12-12T09:22:11.170Z] <<< [apiv2][status] POST https://firebaserules.googleapis.com/v1/projects/flutter-9a127:test 200
+[debug] [2026-12-12T09:22:11.171Z] <<< [apiv2][body] POST https://firebaserules.googleapis.com/v1/projects/flutter-9a127:test {}
+[info] +  cloud.firestore: rules file firestore.rules compiled successfully 
+[debug] [2026-12-12T09:22:11.176Z] Checked if tokens are valid: true, expires at: 1797070918544
+[debug] [2026-12-12T09:22:11.176Z] Checked if tokens are valid: true, expires at: 1797070918544
+[debug] [2026-12-12T09:22:11.177Z] >>> [apiv2][query] GET https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127 [none]

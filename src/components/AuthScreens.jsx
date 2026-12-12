@@ -20,13 +20,14 @@ import {
   User,
   UserPlus
 } from 'lucide-react';
-import { CITIZEN_CATEGORIES, DEMO_ADMIN, DEMO_SUPER_ADMIN, DEMO_USER } from '../data/demoData';
+import { getChildLocations } from '../data/apLocations';
+import { CITIZEN_CATEGORIES, DEMO_ADMIN, DEMO_SUPER_ADMIN, DEMO_USER, INITIAL_DEPARTMENTS } from '../data/demoData';
 import { UI_COPY } from '../data/i18n';
 import { isFirebaseConfigured } from '../lib/firebase';
 import {
   formatRoleLabel,
   loginWithRoleCredentials,
-  registerCitizenSelf,
+  registerRoleAccount,
   sendFirebasePasswordReset
 } from '../services/civicBackend';
 import { ChainedLocationPicker } from './ChainedLocationPicker';
@@ -95,10 +96,13 @@ export const AuthScreens = ({
   const [authError, setAuthError] = useState('');
   const [errors, setErrors] = useState({});
 
-  // Citizen Self-Registration state
+  // Self-Registration state (Citizen, Government Admin, Super Admin)
+  const [regRole, setRegRole] = useState('citizen');
   const [fullName, setFullName] = useState('');
+  const [regUsername, setRegUsername] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
+  const [regDepartmentId, setRegDepartmentId] = useState('all');
   const [citizenCategory, setCitizenCategory] = useState('General');
   const [regPassword, setRegPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -111,6 +115,9 @@ export const AuthScreens = ({
     villageId: 'vlg-reddygudem',
     pincode: '521215'
   });
+
+  const apDistricts = getChildLocations('state-ap', 'district');
+  const activeRegRoleMeta = ROLE_CARDS.find((r) => r.role === regRole) ?? ROLE_CARDS[0];
 
   const validateEmailFormat = (val) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
   const activeRoleMeta = ROLE_CARDS.find((r) => r.role === selectedRole) ?? null;
@@ -223,7 +230,11 @@ export const AuthScreens = ({
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     const nextErrors = {};
+    const cleanUser = regUsername.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
     if (!fullName.trim()) nextErrors.fullName = 'Full name is required';
+    if (regRole !== 'citizen' && cleanUser.length < 3) {
+      nextErrors.username = 'Username must be at least 3 characters (letters/numbers/_)';
+    }
     if (!validateEmailFormat(regEmail)) nextErrors.email = 'Valid Email ID is required';
     if (regPassword.length < 6) nextErrors.password = 'Password must be at least 6 characters';
     if (regPassword !== confirmPassword) nextErrors.confirmPassword = 'Passwords do not match';
@@ -232,8 +243,8 @@ export const AuthScreens = ({
       setErrors(nextErrors);
       return;
     }
-    if (!regLocation.districtId) {
-      onToast('Please select your district');
+    if (regRole !== 'super_admin' && !regLocation.districtId) {
+      onToast('Please select a district');
       return;
     }
 
@@ -241,19 +252,25 @@ export const AuthScreens = ({
     setAuthError('');
     setSubmitting(true);
     try {
-      const created = await registerCitizenSelf({
+      const created = await registerRoleAccount({
+        role: regRole,
         name: fullName.trim(),
+        username: regRole !== 'citizen' ? cleanUser : '',
         phone: `+91 ${regPhone.replace(/\D/g, '') || '9876543210'}`,
         email: regEmail.trim(),
         password: regPassword,
         location: regLocation,
+        districtId: regRole === 'super_admin' ? 'all' : regLocation.districtId,
+        departmentId: regRole === 'admin' ? regDepartmentId : 'all',
         citizenCategory,
         language
       });
-      onToast(`Welcome ${created.name}! Account created and signed in.`);
+      onToast(`Welcome ${created.name}! ${formatRoleLabel(regRole, language)} account created and signed in.`);
       onLoginSuccess(created, true);
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'Unable to register citizen account.');
+      setAuthError(
+        err instanceof Error ? err.message : `Unable to register ${formatRoleLabel(regRole, language)} account.`
+      );
     } finally {
       setSubmitting(false);
     }
@@ -339,27 +356,65 @@ export const AuthScreens = ({
                   className="px-2.5 py-1.5 text-xs"
                   onClick={() => {
                     setErrors({});
-                    setSelectedRole('citizen');
+                    setAuthError('');
+                    setSelectedRole(regRole);
                     onSwitchMode('login');
                   }}
                 >
                   <ArrowLeft className="size-4" />
-                  <span>Back to Citizen Login</span>
+                  <span>Back to {formatRoleLabel(regRole, language)} Login</span>
                 </Button>
-                <Badge color="primary" variant="soft">
-                  <User className="size-3" />
-                  <span>{t.citizen}</span>
+                <Badge color={activeRegRoleMeta.badgeColor} variant="soft">
+                  {activeRegRoleMeta.icon}
+                  <span>
+                    {language === 'te' ? activeRegRoleMeta.titleTe : activeRegRoleMeta.titleEn}
+                  </span>
                 </Badge>
               </div>
 
               <div className="text-center">
-                <h2 className="text-2xl font-bold text-slate-900">{t.register}</h2>
+                <h2 className="text-2xl font-bold text-slate-900">
+                  {regRole === 'super_admin'
+                    ? 'Register Super Admin'
+                    : regRole === 'admin'
+                      ? 'Register Government Admin'
+                      : t.register}
+                </h2>
                 <p className="mt-1 text-xs text-slate-500">
-                  Register your Citizen profile with district & location details
+                  {regRole === 'super_admin'
+                    ? 'Create a State Super Admin account stored directly in Firebase'
+                    : regRole === 'admin'
+                      ? 'Create a District & Department Government Admin account in Firebase'
+                      : 'Register your Citizen profile with district & location details'}
                 </p>
               </div>
 
               <Card className="mt-5 p-5 sm:p-6">
+                <div className="mb-4 grid grid-cols-3 gap-1.5 rounded-lg border border-slate-200 bg-slate-100 p-1">
+                  {ROLE_CARDS.map((item) => (
+                    <Button
+                      key={item.role}
+                      type="button"
+                      variant={regRole === item.role ? 'filled' : 'flat'}
+                      color={regRole === item.role ? 'primary' : 'neutral'}
+                      className="py-1.5 text-[11px]"
+                      onClick={() => {
+                        setRegRole(item.role);
+                        setErrors({});
+                        setAuthError('');
+                      }}
+                    >
+                      <span>
+                        {item.role === 'super_admin'
+                          ? 'Super Admin'
+                          : item.role === 'admin'
+                            ? 'Gov Admin'
+                            : 'Citizen'}
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+
                 <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
                   {authError && (
                     <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -387,6 +442,19 @@ export const AuthScreens = ({
                     />
                   </div>
 
+                  {regRole !== 'citizen' && (
+                    <Input
+                      label="Official Login Username"
+                      prefix={<User className="size-4" />}
+                      placeholder={regRole === 'super_admin' ? 'e.g. superadmin' : 'e.g. admin_ntr'}
+                      value={regUsername}
+                      error={errors.username}
+                      onChange={(e) =>
+                        setRegUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))
+                      }
+                    />
+                  )}
+
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <Input
                       label={t.emailLabel}
@@ -397,17 +465,39 @@ export const AuthScreens = ({
                       error={errors.email}
                       onChange={(e) => setRegEmail(e.target.value)}
                     />
-                    <Select
-                      label="Citizen Category"
-                      value={citizenCategory}
-                      onChange={(e) => setCitizenCategory(e.target.value)}
-                    >
-                      {CITIZEN_CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </Select>
+                    {regRole === 'citizen' ? (
+                      <Select
+                        label="Citizen Category"
+                        value={citizenCategory}
+                        onChange={(e) => setCitizenCategory(e.target.value)}
+                      >
+                        {CITIZEN_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </Select>
+                    ) : regRole === 'admin' ? (
+                      <Select
+                        label="Assigned Department"
+                        value={regDepartmentId}
+                        onChange={(e) => setRegDepartmentId(e.target.value)}
+                      >
+                        <option value="all">All Departments</option>
+                        {INITIAL_DEPARTMENTS.map((dept) => (
+                          <option key={dept.id} value={dept.id}>
+                            {dept.name}
+                          </option>
+                        ))}
+                      </Select>
+                    ) : (
+                      <Input
+                        label="Command Scope"
+                        value="All 28 Districts (State)"
+                        disabled
+                        prefix={<Crown className="size-4" />}
+                      />
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -441,12 +531,30 @@ export const AuthScreens = ({
                     />
                   </div>
 
-                  <ChainedLocationPicker
-                    language={language}
-                    value={regLocation}
-                    onChange={setRegLocation}
-                    onDistrictHighlight={onDistrictHighlight}
-                  />
+                  {regRole === 'citizen' ? (
+                    <ChainedLocationPicker
+                      language={language}
+                      value={regLocation}
+                      onChange={setRegLocation}
+                      onDistrictHighlight={onDistrictHighlight}
+                    />
+                  ) : regRole === 'admin' ? (
+                    <Select
+                      label="Assigned District (28 AP Districts)"
+                      value={regLocation.districtId}
+                      onChange={(e) => {
+                        const distId = e.target.value;
+                        setRegLocation((prev) => ({ ...prev, districtId: distId }));
+                        onDistrictHighlight?.(distId);
+                      }}
+                    >
+                      {apDistricts.map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {language === 'te' ? d.nameTe : d.name}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : null}
 
                   <Button
                     type="submit"
@@ -455,7 +563,15 @@ export const AuthScreens = ({
                     className="h-10 w-full"
                   >
                     <UserPlus className="size-4" />
-                    <span>{submitting ? 'Creating Account...' : t.completeRegistration}</span>
+                    <span>
+                      {submitting
+                        ? 'Creating Account...'
+                        : regRole === 'super_admin'
+                          ? 'Register Super Admin'
+                          : regRole === 'admin'
+                            ? 'Register Government Admin'
+                            : t.completeRegistration}
+                    </span>
                   </Button>
                 </form>
               </Card>
@@ -690,7 +806,7 @@ export const AuthScreens = ({
                   </form>
                 )}
 
-                {selectedRole === 'citizen' && allowSelfRegistration && (
+                {(selectedRole !== 'citizen' || allowSelfRegistration) && (
                   <div className="mt-4 flex items-center justify-center gap-1.5 text-xs">
                     <span className="text-slate-500">Don&apos;t have an account?</span>
                     <Button
@@ -700,11 +816,18 @@ export const AuthScreens = ({
                       onClick={() => {
                         setErrors({});
                         setAuthError('');
+                        setRegRole(selectedRole || 'citizen');
                         onSwitchMode('register');
                       }}
                     >
                       <UserPlus className="size-3.5" />
-                      <span>{t.register}</span>
+                      <span>
+                        {selectedRole === 'super_admin'
+                          ? 'Register Super Admin'
+                          : selectedRole === 'admin'
+                            ? 'Register Government Admin'
+                            : t.register}
+                      </span>
                     </Button>
                   </div>
                 )}
