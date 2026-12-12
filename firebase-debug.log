@@ -1,0 +1,106 @@
+[debug] [2026-12-12T07:53:30.000Z] ----------------------------------------------------------------------
+[debug] [2026-12-12T07:53:30.006Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\User\AppData\Local\npm-cache\_npx\7750544ccf494d8b\node_modules\firebase-tools\lib\bin\firebase.js deploy --only hosting --project flutter-9a127
+[debug] [2026-12-12T07:53:30.006Z] CLI Version:   15.39.0
+[debug] [2026-12-12T07:53:30.006Z] Platform:      win32
+[debug] [2026-12-12T07:53:30.007Z] Node Version:  v24.16.0
+[debug] [2026-12-12T07:53:30.007Z] Detected Agent: antigravity
+[debug] [2026-12-12T07:53:30.007Z] Time:          Sat Dec 12 2026 13:23:30 GMT+0530 (India Standard Time)
+[debug] [2026-12-12T07:53:30.007Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-12T07:53:34.157Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-12T07:53:34.158Z] > authorizing via signed-in user (jaswanthkolla143@gmail.com)
+[debug] [2026-12-12T07:53:34.158Z] [iam] checking project flutter-9a127 for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-12T07:53:34.193Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:34.193Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:34.196Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/flutter-9a127:testIamPermissions [none]
+[debug] [2026-12-12T07:53:34.196Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/flutter-9a127:testIamPermissions  x-goog-user-project=flutter-9a127
+[debug] [2026-12-12T07:53:34.196Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/flutter-9a127:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-12T07:53:35.706Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/flutter-9a127:testIamPermissions 200
+[debug] [2026-12-12T07:53:35.708Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/flutter-9a127:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-12T07:53:35.714Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:35.715Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:35.715Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/flutter-9a127 [none]
+[debug] [2026-12-12T07:53:36.373Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/flutter-9a127 200
+[debug] [2026-12-12T07:53:36.373Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/flutter-9a127 {"projectId":"flutter-9a127","projectNumber":"681492644511","displayName":"fLUTTER","name":"projects/flutter-9a127","resources":{"hostingSite":"flutter-9a127"},"state":"ACTIVE","labels":{"firebase":"enabled"},"etag":"1_77ddedcb-cf70-4cbe-a729-2ecbfab30b81"}
+[info] 
+[info] === Deploying to 'flutter-9a127'...
+[info] 
+[info] i  deploying hosting 
+[debug] [2026-12-12T07:53:36.383Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:36.383Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:36.384Z] >>> [apiv2][query] GET https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127 [none]
+[debug] [2026-12-12T07:53:39.022Z] <<< [apiv2][status] GET https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127 200
+[debug] [2026-12-12T07:53:39.022Z] <<< [apiv2][body] GET https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127 {"name":"projects/flutter-9a127/sites/flutter-9a127","defaultUrl":"https://flutter-9a127.web.app","type":"DEFAULT_SITE"}
+[debug] [2026-12-12T07:53:39.030Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:39.030Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:39.031Z] >>> [apiv2][query] POST https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127/versions [none]
+[debug] [2026-12-12T07:53:39.031Z] >>> [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127/versions {"status":"CREATED","labels":{"deployment-tool":"cli-firebase"}}
+[debug] [2026-12-12T07:53:44.158Z] <<< [apiv2][status] POST https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127/versions 200
+[debug] [2026-12-12T07:53:44.158Z] <<< [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127/versions {"name":"projects/flutter-9a127/sites/flutter-9a127/versions/2c1a09cbff072c2a","status":"CREATED","config":{},"labels":{"deployment-tool":"cli-firebase"}}
+[info] i  hosting[flutter-9a127]: beginning deploy... 
+[info] i  hosting[flutter-9a127]: found 3 files in dist 
+[debug] [2026-12-12T07:53:44.188Z] [hosting] uploading with 200 concurrency
+[debug] [2026-12-12T07:53:44.277Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:44.277Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:44.279Z] [hosting] hash cache [ZGlzdA] stored for 3 files
+[debug] [2026-12-12T07:53:44.279Z] [hosting][hash queue][FINAL] {"max":85,"min":6,"avg":32.666666666666664,"active":0,"complete":3,"success":3,"errored":0,"retried":0,"total":3,"elapsed":89}
+[debug] [2026-12-12T07:53:44.280Z] >>> [apiv2][query] POST https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127/versions/2c1a09cbff072c2a:populateFiles [none]
+[debug] [2026-12-12T07:53:44.280Z] >>> [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127/versions/2c1a09cbff072c2a:populateFiles {"files":{"/index.html":"ac95c9645da5a2087c23c126ac29aa3776383dd2a3426a1c9d2e12142e2972c8","/assets/index-CFf3Px3Z.css":"dc9495d1384242ca8b59f45cf9eff5e1008abac84ce16f5bb0a3c39f92c31660","/assets/index-C5h3r2B9.js":"ba60489aa7660a7ec4cb1991a70bef2685bd48700b4ebc519adc4819e2ee0f83"}}
+[info] i  hosting: adding files to version [0/3] (0%) 
+[debug] [2026-12-12T07:53:46.719Z] <<< [apiv2][status] POST https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127/versions/2c1a09cbff072c2a:populateFiles 200
+[debug] [2026-12-12T07:53:46.719Z] <<< [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127/versions/2c1a09cbff072c2a:populateFiles {"uploadRequiredHashes":["ba60489aa7660a7ec4cb1991a70bef2685bd48700b4ebc519adc4819e2ee0f83","ac95c9645da5a2087c23c126ac29aa3776383dd2a3426a1c9d2e12142e2972c8"],"uploadUrl":"https://upload-firebasehosting.googleapis.com/upload/sites/flutter-9a127/versions/2c1a09cbff072c2a/files"}
+[debug] [2026-12-12T07:53:46.721Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:46.721Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:46.722Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:46.722Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:46.722Z] >>> [apiv2][query] POST https://upload-firebasehosting.googleapis.com/upload/sites/flutter-9a127/versions/2c1a09cbff072c2a/files/ba60489aa7660a7ec4cb1991a70bef2685bd48700b4ebc519adc4819e2ee0f83 [none]
+[debug] [2026-12-12T07:53:46.723Z] >>> [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/flutter-9a127/versions/2c1a09cbff072c2a/files/ba60489aa7660a7ec4cb1991a70bef2685bd48700b4ebc519adc4819e2ee0f83 [stream]
+[debug] [2026-12-12T07:53:46.725Z] >>> [apiv2][query] POST https://upload-firebasehosting.googleapis.com/upload/sites/flutter-9a127/versions/2c1a09cbff072c2a/files/ac95c9645da5a2087c23c126ac29aa3776383dd2a3426a1c9d2e12142e2972c8 [none]
+[debug] [2026-12-12T07:53:46.725Z] >>> [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/flutter-9a127/versions/2c1a09cbff072c2a/files/ac95c9645da5a2087c23c126ac29aa3776383dd2a3426a1c9d2e12142e2972c8 [stream]
+[debug] [2026-12-12T07:53:46.728Z] [hosting][populate queue][FINAL] {"max":2445,"min":2445,"avg":2445,"active":0,"complete":1,"success":1,"errored":0,"retried":0,"total":1,"elapsed":2451}
+[debug] [2026-12-12T07:53:46.729Z] [hosting] uploads queued: 2
+[info] i  hosting: uploading new files [0/2] (0%) 
+[debug] [2026-12-12T07:53:48.227Z] <<< [apiv2][status] POST https://upload-firebasehosting.googleapis.com/upload/sites/flutter-9a127/versions/2c1a09cbff072c2a/files/ac95c9645da5a2087c23c126ac29aa3776383dd2a3426a1c9d2e12142e2972c8 200
+[debug] [2026-12-12T07:53:48.227Z] <<< [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/flutter-9a127/versions/2c1a09cbff072c2a/files/ac95c9645da5a2087c23c126ac29aa3776383dd2a3426a1c9d2e12142e2972c8 [stream]
+[debug] [2026-12-12T07:53:48.339Z] <<< [apiv2][status] POST https://upload-firebasehosting.googleapis.com/upload/sites/flutter-9a127/versions/2c1a09cbff072c2a/files/ba60489aa7660a7ec4cb1991a70bef2685bd48700b4ebc519adc4819e2ee0f83 200
+[debug] [2026-12-12T07:53:48.339Z] <<< [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/flutter-9a127/versions/2c1a09cbff072c2a/files/ba60489aa7660a7ec4cb1991a70bef2685bd48700b4ebc519adc4819e2ee0f83 [stream]
+[debug] [2026-12-12T07:53:48.340Z] [hosting][upload queue][FINAL] {"max":1620,"min":1506,"avg":1563,"active":0,"complete":2,"success":2,"errored":0,"retried":0,"total":2,"elapsed":1620}
+[info] i  hosting: upload complete 
+[info] +  hosting[flutter-9a127]: file upload complete 
+[debug] [2026-12-12T07:53:48.341Z] [hosting] deploy completed after 4179ms
+[debug] [2026-12-12T07:53:48.341Z] [
+  {
+    "config": {
+      "public": "dist",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ],
+      "headers": [
+        {
+          "source": "/assets/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=31536000, immutable"
+            }
+          ]
+        }
+      ],
+      "site": "flutter-9a127"
+    },
+    "version": "projects/flutter-9a127/sites/flutter-9a127/versions/2c1a09cbff072c2a"
+  }
+]
+[info] i  hosting[flutter-9a127]: finalizing version... 
+[debug] [2026-12-12T07:53:48.344Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:48.344Z] Checked if tokens are valid: true, expires at: 1797064070236
+[debug] [2026-12-12T07:53:48.344Z] >>> [apiv2][query] PATCH https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127/versions/2c1a09cbff072c2a updateMask=status%2Cconfig
+[debug] [2026-12-12T07:53:48.344Z] >>> [apiv2][body] PATCH https://firebasehosting.googleapis.com/v1beta1/projects/flutter-9a127/sites/flutter-9a127/versions/2c1a09cbff072c2a {"status":"FINALIZED","config":{"rewrites":[{"glob":"**","path":"/index.html"}],"headers":[{"glob":"/assets/**","headers":{"Cache-Control":"public, max-age=31536000, immutable"}}]}}

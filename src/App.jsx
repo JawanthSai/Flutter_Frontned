@@ -52,6 +52,7 @@ import {
   assignIssueAdminRecord,
   createIssueRecord,
   deleteUserRecord,
+  fetchRestBootstrap,
   formatRoleLabel,
   getAuthorizedIssuesForUser,
   hydrateFromFirestore,
@@ -170,6 +171,14 @@ export function App() {
     window.addEventListener('popstate', syncLocation);
     return () => window.removeEventListener('popstate', syncLocation);
   }, [user, refreshFromDb]);
+
+  // Hydrate REST API state on boot if running local Node server
+  useEffect(() => {
+    if (isFirebaseConfigured || !user) return;
+    void fetchRestBootstrap().then((data) => {
+      if (data) refreshFromDb();
+    });
+  }, [user?.id, refreshFromDb]);
 
   // Firebase Auth & Firestore listeners when configured (strictly scoped per role)
   useEffect(() => {

@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { AP_DISTRICT_POINTS, LOCATION_NODES } from './apLocations';
+import { AP_DISTRICT_POINTS, LOCATION_NODES } from './apLocations.js';
 
 const now = dayjs();
 

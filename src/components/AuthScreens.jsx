@@ -26,6 +26,7 @@ import { UI_COPY } from '../data/i18n';
 import { isFirebaseConfigured } from '../lib/firebase';
 import {
   formatRoleLabel,
+  loginWithCitizenOtp,
   loginWithRoleCredentials,
   registerCitizenSelf,
   sendFirebasePasswordReset
@@ -243,23 +244,22 @@ export const AuthScreens = ({
     onToast(`Verification OTP 456789 sent to +91 ${cleaned}`);
   };
 
-  const handleVerifyOtp = (e) => {
+  const handleVerifyOtp = async (e) => {
     e.preventDefault();
     if (otp.trim().length < 4) {
       onToast('Enter the 6-digit verification OTP');
       return;
     }
-    const cleaned = phone.replace(/\D/g, '') || '8328427659';
-    onToast('OTP verified successfully!');
-    onLoginSuccess(
-      {
-        ...DEMO_USER,
-        role: 'citizen',
-        phone: `+91 ${cleaned}`,
-        language
-      },
-      rememberMe
-    );
+    setSubmitting(true);
+    try {
+      const profile = await loginWithCitizenOtp({ phone, language });
+      onToast('OTP verified successfully!');
+      onLoginSuccess(profile, rememberMe);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'OTP verification failed.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleRegisterSubmit = async (e) => {

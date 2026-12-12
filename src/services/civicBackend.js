@@ -11,6 +11,7 @@ import {
   updateProfile
 } from 'firebase/auth';
 import {
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -39,6 +40,69 @@ import {
 import { auth, db, getSecondaryAuth, isFirebaseConfigured } from '../lib/firebase';
 
 const PORTAL_DB_KEY = 'sv_portal_db_v2';
+const API_TOKEN_KEY = 'sv_api_token_v2';
+
+export function getStoredApiToken() {
+  try {
+    return localStorage.getItem(API_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredApiToken(token) {
+  try {
+    if (token) localStorage.setItem(API_TOKEN_KEY, token);
+    else localStorage.removeItem(API_TOKEN_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+async function apiRequest(path, { method = 'GET', body, authRequired = true } = {}) {
+  if (isFirebaseConfigured) return null;
+  const headers = { 'Content-Type': 'application/json' };
+  const token = getStoredApiToken();
+  if (authRequired) {
+    if (!token) return null;
+    headers.Authorization = `Bearer ${token}`;
+  }
+  try {
+    const res = await fetch(path, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) return null;
+    const data = await res.json();
+    if (!res.ok) {
+      const err = new Error(data?.error || `Request failed (${res.status})`);
+      err.isApiError = true;
+      throw err;
+    }
+    return data;
+  } catch (err) {
+    if (err?.isApiError) throw err;
+    return null; // Server offline -> seamless localStorage fallback
+  }
+}
+
+export async function fetchRestBootstrap() {
+  const data = await apiRequest('/api/bootstrap', { method: 'GET', authRequired: true });
+  if (!data) return null;
+  updateLocalDb((state) => ({
+    ...state,
+    users: data.users?.length ? data.users : state.users,
+    issues: data.issues || state.issues,
+    departments: data.departments?.length ? data.departments : state.departments,
+    districts: data.districts?.length ? data.districts : state.districts,
+    notifications: data.notifications || state.notifications,
+    auditLogs: data.auditLogs?.length ? data.auditLogs : state.auditLogs,
+    settings: data.settings ? { ...state.settings, ...data.settings } : state.settings
+  }));
+  return data;
+}
 
 const DEFAULT_LOCATION = {
   locationType: 'rural',
@@ -330,6 +394,21 @@ export async function loginWithRoleCredentials({
     return newCitizen;
   }
 
+  // Try Node REST API first when Firebase keys are not configured
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest('/api/auth/login', {
+      method: 'POST',
+      authRequired: false,
+      body: { identifier: cleanId, password, expectedRole }
+    });
+    if (apiRes?.user && apiRes?.token) {
+      setStoredApiToken(apiRes.token);
+      const loggedIn = { ...apiRes.user, language };
+      await fetchRestBootstrap();
+      return loggedIn;
+    }
+  }
+
   // Persistent local database mode
   const localDb = loadLocalDb();
   const normalized = cleanId.toLowerCase();
@@ -382,6 +461,70 @@ export async function loginWithRoleCredentials({
   });
 
   return loggedIn;
+}
+
+export async function loginWithCitizenOtp({ phone, language = 'en' }) {
+  const cleaned = String(phone || '').replace(/\D/g, '').slice(-10);
+  if (cleaned.length !== 10) {
+    throw new Error('Please enter a valid 10-digit mobile number.');
+  }
+
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest('/api/auth/otp-login', {
+      method: 'POST',
+      authRequired: false,
+      body: { phone: cleaned, language }
+    });
+    if (apiRes?.user && apiRes?.token) {
+      setStoredApiToken(apiRes.token);
+      await fetchRestBootstrap();
+      return { ...apiRes.user, language };
+    }
+  }
+
+  const localDb = loadLocalDb();
+  let citizen = localDb.users.find(
+    (u) =>
+      u.role === 'citizen' &&
+      String(u.phone || '').replace(/\D/g, '').slice(-10) === cleaned
+  );
+
+  if (citizen) {
+    if (citizen.status === 'inactive') {
+      throw new Error('This citizen account is deactivated.');
+    }
+    citizen = { ...citizen, language, lastLoginAt: nowLabel() };
+    updateLocalDb((s) => ({
+      ...s,
+      users: s.users.map((u) => (u.id === citizen.id ? citizen : u))
+    }));
+  } else {
+    citizen = {
+      ...DEMO_USER,
+      id: `usr-${Date.now()}`,
+      username: `citizen_${cleaned.slice(-4)}`,
+      name: `Citizen (${cleaned.slice(-4)})`,
+      phone: `+91 ${cleaned}`,
+      email: `citizen.${cleaned}@apcivic.demo`,
+      language,
+      createdAtMs: Date.now(),
+      createdAt: nowLabel(),
+      lastLoginAt: nowLabel()
+    };
+    updateLocalDb((s) => ({
+      ...s,
+      users: [citizen, ...s.users]
+    }));
+  }
+
+  await appendAuditLog({
+    action: 'LOGIN_OTP_SUCCESS',
+    actorName: citizen.name,
+    actorRole: 'citizen',
+    target: citizen.phone,
+    details: 'Citizen authenticated via Mobile OTP.'
+  });
+  return citizen;
 }
 
 export async function registerCitizenSelf({
@@ -443,6 +586,27 @@ export async function registerCitizenSelf({
       details: `Citizen registered under ${citizenCategory} category.`
     });
     return profile;
+  }
+
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest('/api/auth/register', {
+      method: 'POST',
+      authRequired: false,
+      body: {
+        name,
+        phone,
+        email: cleanEmail,
+        password,
+        location,
+        citizenCategory,
+        language
+      }
+    });
+    if (apiRes?.user && apiRes?.token) {
+      setStoredApiToken(apiRes.token);
+      await fetchRestBootstrap();
+      return apiRes.user;
+    }
   }
 
   const localDb = loadLocalDb();
@@ -511,6 +675,30 @@ export async function registerUserBySuperAdmin({
 }) {
   const cleanEmail = email.trim().toLowerCase();
   const cleanUsername = username.trim().toLowerCase().replace(/\s+/g, '_');
+
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest('/api/users', {
+      method: 'POST',
+      body: {
+        name,
+        username: cleanUsername,
+        email: cleanEmail,
+        phone,
+        password,
+        role,
+        districtId,
+        departmentId,
+        permissions,
+        status,
+        citizenCategory,
+        location
+      }
+    });
+    if (apiRes?.user) {
+      await fetchRestBootstrap();
+      return apiRes.user;
+    }
+  }
 
   const localDb = loadLocalDb();
   if (
@@ -607,6 +795,16 @@ export async function registerUserBySuperAdmin({
 }
 
 export async function updateUserRecord(userId, patch, actor) {
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest(`/api/users/${userId}`, {
+      method: 'PATCH',
+      body: patch
+    });
+    if (apiRes?.user) {
+      await fetchRestBootstrap();
+      return apiRes.user;
+    }
+  }
   let updatedUser = null;
   updateLocalDb((state) => ({
     ...state,
@@ -645,6 +843,16 @@ export async function updateUserRecord(userId, patch, actor) {
 }
 
 export async function resetUserPassword(userId, newPassword, actor) {
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest(`/api/users/${userId}/reset-password`, {
+      method: 'POST',
+      body: { newPassword }
+    });
+    if (apiRes?.ok) {
+      await fetchRestBootstrap();
+      return true;
+    }
+  }
   let targetUser = null;
   updateLocalDb((state) => ({
     ...state,
@@ -675,6 +883,13 @@ export async function resetUserPassword(userId, newPassword, actor) {
 }
 
 export async function deleteUserRecord(userId, actor) {
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest(`/api/users/${userId}`, { method: 'DELETE' });
+    if (apiRes?.ok) {
+      await fetchRestBootstrap();
+      return;
+    }
+  }
   const localDb = loadLocalDb();
   const target = localDb.users.find((u) => u.id === userId);
   if (!target) return;
@@ -717,6 +932,14 @@ export async function changeOwnPassword({ user, currentPassword, newPassword }) 
     await reauthenticateWithCredential(auth.currentUser, cred);
     await updatePassword(auth.currentUser, newPassword);
   } else {
+    const apiRes = await apiRequest('/api/auth/change-password', {
+      method: 'POST',
+      body: { currentPassword, newPassword }
+    });
+    if (apiRes?.ok) {
+      await fetchRestBootstrap();
+      return;
+    }
     const localDb = loadLocalDb();
     const record = localDb.users.find((u) => u.id === user.id);
     if (record && (record.passwordHash || 'Swayam@123') !== currentPassword) {
@@ -746,6 +969,7 @@ export async function sendFirebasePasswordReset(email) {
 }
 
 export async function signOutBackend(user) {
+  setStoredApiToken('');
   if (user) {
     await appendAuditLog({
       action: 'LOGOUT',
@@ -781,6 +1005,17 @@ export async function createIssueRecord(newIssue, actor) {
     ...newIssue,
     createdAtMs: newIssue.createdAtMs || Date.now()
   };
+
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest('/api/issues', {
+      method: 'POST',
+      body: issueWithTime
+    });
+    if (apiRes?.issue) {
+      await fetchRestBootstrap();
+      return apiRes.issue;
+    }
+  }
 
   updateLocalDb((state) => ({
     ...state,
@@ -818,6 +1053,16 @@ export async function createIssueRecord(newIssue, actor) {
 }
 
 export async function updateIssueStatusRecord(issueId, nextStatus, updateEntry, actor) {
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest(`/api/issues/${issueId}/status`, {
+      method: 'PATCH',
+      body: { nextStatus, updateEntry }
+    });
+    if (apiRes?.issue) {
+      await fetchRestBootstrap();
+      return apiRes.issue;
+    }
+  }
   let targetIssue = null;
   updateLocalDb((state) => ({
     ...state,
@@ -833,15 +1078,26 @@ export async function updateIssueStatusRecord(issueId, nextStatus, updateEntry, 
     })
   }));
 
-  if (isFirebaseConfigured && db && targetIssue) {
-    try {
+  if (isFirebaseConfigured && db) {
+    if (!targetIssue) {
+      const snap = await getDoc(doc(db, 'issues', issueId));
+      if (snap.exists()) {
+        const remote = snap.data();
+        targetIssue = {
+          ...remote,
+          id: issueId,
+          status: nextStatus,
+          updatedAt: nowLabel(),
+          updates: [...(remote.updates || []), updateEntry]
+        };
+      }
+    }
+    if (targetIssue) {
       await updateDoc(doc(db, 'issues', issueId), {
         status: nextStatus,
         updatedAt: targetIssue.updatedAt,
         updates: targetIssue.updates
       });
-    } catch {
-      // Keep local state
     }
   }
 
@@ -868,6 +1124,16 @@ export async function updateIssueStatusRecord(issueId, nextStatus, updateEntry, 
 }
 
 export async function assignIssueAdminRecord(issueId, adminUser, actor) {
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest(`/api/issues/${issueId}/assign`, {
+      method: 'PATCH',
+      body: { adminId: adminUser.id }
+    });
+    if (apiRes?.issue) {
+      await fetchRestBootstrap();
+      return apiRes.issue;
+    }
+  }
   let targetIssue = null;
   updateLocalDb((state) => ({
     ...state,
@@ -882,15 +1148,11 @@ export async function assignIssueAdminRecord(issueId, adminUser, actor) {
     })
   }));
 
-  if (isFirebaseConfigured && db && targetIssue) {
-    try {
-      await updateDoc(doc(db, 'issues', issueId), {
-        assignedAdminId: adminUser.id,
-        updatedAt: targetIssue.updatedAt
-      });
-    } catch {
-      // Keep local
-    }
+  if (isFirebaseConfigured && db) {
+    await updateDoc(doc(db, 'issues', issueId), {
+      assignedAdminId: adminUser.id,
+      updatedAt: nowLabel()
+    });
   }
 
   await appendAuditLog({
@@ -905,6 +1167,16 @@ export async function assignIssueAdminRecord(issueId, adminUser, actor) {
 }
 
 export async function addCommentRecord(issueId, comment) {
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest(`/api/issues/${issueId}/comments`, {
+      method: 'POST',
+      body: { comment }
+    });
+    if (apiRes?.issue) {
+      await fetchRestBootstrap();
+      return apiRes.issue;
+    }
+  }
   let targetIssue = null;
   updateLocalDb((state) => ({
     ...state,
@@ -919,15 +1191,11 @@ export async function addCommentRecord(issueId, comment) {
     })
   }));
 
-  if (isFirebaseConfigured && db && targetIssue) {
-    try {
-      await updateDoc(doc(db, 'issues', issueId), {
-        comments: targetIssue.comments,
-        updatedAt: targetIssue.updatedAt
-      });
-    } catch {
-      // Keep local
-    }
+  if (isFirebaseConfigured && db) {
+    await updateDoc(doc(db, 'issues', issueId), {
+      comments: arrayUnion(comment),
+      updatedAt: nowLabel()
+    });
   }
   return targetIssue;
 }
@@ -967,6 +1235,16 @@ export async function toggleSupportRecord(issueId, userId) {
 }
 
 export async function upsertDepartmentRecord(dept, actor) {
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest('/api/departments', {
+      method: 'POST',
+      body: dept
+    });
+    if (apiRes?.department) {
+      await fetchRestBootstrap();
+      return apiRes.department;
+    }
+  }
   const isNew = !loadLocalDb().departments.some((d) => d.id === dept.id);
   const record = {
     ...dept,
@@ -1003,6 +1281,16 @@ export async function upsertDepartmentRecord(dept, actor) {
 }
 
 export async function updateDistrictRecord(districtId, patch, actor) {
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest(`/api/districts/${districtId}`, {
+      method: 'PATCH',
+      body: patch
+    });
+    if (apiRes?.district) {
+      await fetchRestBootstrap();
+      return apiRes.district;
+    }
+  }
   let updated = null;
   updateLocalDb((state) => ({
     ...state,
@@ -1033,6 +1321,9 @@ export async function updateDistrictRecord(districtId, patch, actor) {
 }
 
 export async function markNotificationReadRecord(notifId) {
+  if (!isFirebaseConfigured) {
+    await apiRequest(`/api/notifications/${notifId}/read`, { method: 'PATCH' });
+  }
   updateLocalDb((state) => ({
     ...state,
     notifications: state.notifications.map((n) =>
@@ -1049,6 +1340,9 @@ export async function markNotificationReadRecord(notifId) {
 }
 
 export async function markAllNotificationsReadRecord(user) {
+  if (!isFirebaseConfigured) {
+    await apiRequest('/api/notifications/read-all', { method: 'POST' });
+  }
   updateLocalDb((state) => ({
     ...state,
     notifications: state.notifications.map((n) => {
@@ -1073,6 +1367,16 @@ export function isNotificationForUser(n, user) {
 }
 
 export async function updateSystemSettingsRecord(nextSettings, actor) {
+  if (!isFirebaseConfigured) {
+    const apiRes = await apiRequest('/api/settings', {
+      method: 'PUT',
+      body: nextSettings
+    });
+    if (apiRes?.settings) {
+      await fetchRestBootstrap();
+      return apiRes.settings;
+    }
+  }
   updateLocalDb((state) => ({
     ...state,
     settings: nextSettings
@@ -1109,9 +1413,35 @@ export function getAuthorizedIssuesForUser(user, allIssues = []) {
   return allIssues.filter((issue) => issue.createdBy === user.id);
 }
 
+async function seedFirestoreDefaultsIfEmpty(user) {
+  if (!isFirebaseConfigured || !db || user?.role !== 'super_admin') return;
+  try {
+    const deptSnap = await getDocs(collection(db, 'departments'));
+    if (deptSnap.empty) {
+      await Promise.all(
+        INITIAL_DEPARTMENTS.map((dept) => setDoc(doc(db, 'departments', dept.id), dept))
+      );
+    }
+    const distSnap = await getDocs(collection(db, 'districts'));
+    if (distSnap.empty) {
+      await Promise.all(
+        INITIAL_DISTRICTS.map((dist) => setDoc(doc(db, 'districts', dist.id), dist))
+      );
+    }
+    const settingsSnap = await getDoc(doc(db, 'settings', 'portal'));
+    if (!settingsSnap.exists()) {
+      await setDoc(doc(db, 'settings', 'portal'), DEFAULT_SYSTEM_SETTINGS);
+    }
+  } catch {
+    // Non-fatal if rules or network prevent initial seed
+  }
+}
+
 export async function hydrateFromFirestore(user, onUpdate) {
   if (!isFirebaseConfigured || !db || !user) return () => {};
   const unsubs = [];
+
+  void seedFirestoreDefaultsIfEmpty(user);
 
   try {
     let qIssues;
@@ -1141,7 +1471,7 @@ export async function hydrateFromFirestore(user, onUpdate) {
             updateLocalDb((s) => ({ ...s, issues: list }));
             onUpdate({ issues: list });
           }
-        } else if (list.length > 0) {
+        } else {
           onUpdate({ scopedRemoteIssues: list });
         }
       })
@@ -1157,6 +1487,15 @@ export async function hydrateFromFirestore(user, onUpdate) {
           }
         })
       );
+      unsubs.push(
+        onSnapshot(query(collection(db, 'audit_logs'), orderBy('createdAtMs', 'desc')), (snap) => {
+          if (!snap.empty) {
+            const list = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+            updateLocalDb((s) => ({ ...s, auditLogs: list }));
+            onUpdate({ auditLogs: list });
+          }
+        })
+      );
     }
 
     unsubs.push(
@@ -1165,6 +1504,43 @@ export async function hydrateFromFirestore(user, onUpdate) {
           const list = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
           updateLocalDb((s) => ({ ...s, departments: list }));
           onUpdate({ departments: list });
+        }
+      })
+    );
+
+    unsubs.push(
+      onSnapshot(collection(db, 'districts'), (snap) => {
+        if (!snap.empty) {
+          const list = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+          updateLocalDb((s) => ({ ...s, districts: list }));
+          onUpdate({ districts: list });
+        }
+      })
+    );
+
+    const qNotifs =
+      user.role === 'super_admin'
+        ? collection(db, 'notifications')
+        : user.role === 'admin'
+          ? query(collection(db, 'notifications'), where('targetRole', '==', 'all_admins'))
+          : query(collection(db, 'notifications'), where('targetUserId', '==', user.id));
+
+    unsubs.push(
+      onSnapshot(qNotifs, (snap) => {
+        const list = snap.docs
+          .map((d) => ({ ...d.data(), id: d.id }))
+          .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        updateLocalDb((s) => ({ ...s, notifications: list }));
+        onUpdate({ notifications: list });
+      })
+    );
+
+    unsubs.push(
+      onSnapshot(doc(db, 'settings', 'portal'), (snap) => {
+        if (snap.exists()) {
+          const next = snap.data();
+          updateLocalDb((s) => ({ ...s, settings: { ...s.settings, ...next } }));
+          onUpdate({ settings: next });
         }
       })
     );

@@ -16,8 +16,10 @@ service cloud.firestore {
         userDoc().role == role;
     }
 
-    function isAdminOrSuperAdmin() {
-      return hasRole('admin') || hasRole('super_admin');
+    function isAdminForIssue() {
+      return hasRole('admin') &&
+        resource.data.location.districtId == userDoc().districtId &&
+        (userDoc().departmentId == 'all' || resource.data.categoryId == userDoc().departmentId);
     }
 
     // Username -> email lookup for Admin & Super Admin username login
@@ -32,10 +34,15 @@ service cloud.firestore {
 
     // User profiles:
     // - Self-registration creates 'citizen' only.
-    // - Super Admin has full user management for Admins and Citizens.
-    // - Users can update their own profile (excluding role/status elevation).
+    // - Super Admin manages all users.
+    // - Admins read users in their district only.
+    // - Users read/edit own profile without role or status elevation.
     match /users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || isAdminOrSuperAdmin());
+      allow read: if isSignedIn() && (
+        request.auth.uid == userId ||
+        hasRole('super_admin') ||
+        (hasRole('admin') && resource.data.districtId == userDoc().districtId)
+      );
       allow create: if isSignedIn() && (
         hasRole('super_admin') ||
         (request.auth.uid == userId && request.resource.data.role == 'citizen')
@@ -50,16 +57,19 @@ service cloud.firestore {
     }
 
     // Civic complaints:
-    // - Citizens read their own; Admins read their district/department; Super Admins read all.
+    // - Citizens read/create/comment on their own complaints only.
+    // - Admins read/update complaints in their assigned district & department only.
+    // - Super Admins have full access.
     match /issues/{issueId} {
       allow read: if isSignedIn() && (
         hasRole('super_admin') ||
-        (hasRole('admin') && resource.data.location.districtId == userDoc().districtId) ||
+        isAdminForIssue() ||
         resource.data.createdBy == request.auth.uid
       );
       allow create: if isSignedIn() && request.resource.data.createdBy == request.auth.uid;
       allow update: if isSignedIn() && (
-        isAdminOrSuperAdmin() ||
+        hasRole('super_admin') ||
+        isAdminForIssue() ||
         (resource.data.createdBy == request.auth.uid &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['supportCount', 'supportedBy', 'comments', 'updatedAt']))
       );
@@ -77,7 +87,13 @@ service cloud.firestore {
     }
 
     match /notifications/{notifId} {
-      allow read, update: if isSignedIn();
+      allow read, update: if isSignedIn() && (
+        hasRole('super_admin') ||
+        (hasRole('admin') &&
+          resource.data.targetRole == 'all_admins' &&
+          (resource.data.districtId == null || resource.data.districtId == userDoc().districtId)) ||
+        (resource.data.targetRole == 'citizen' && resource.data.targetUserId == request.auth.uid)
+      );
       allow create: if isSignedIn();
       allow delete: if hasRole('super_admin');
     }
