@@ -3,8 +3,10 @@ import { AlertTriangle, ArrowLeft, Building2, Clock, MapPin, MessageSquare, Pape
 import { getLocationName } from '../data/apLocations';
 import { CATEGORIES } from '../data/demoData';
 import { REPORTED_FOR_META, SEVERITY_META, STATUS_META, UI_COPY } from '../data/i18n';
+import { getDefaultVoiceLang } from '../hooks/useVoiceInput';
 import { formatRoleLabel } from '../services/civicBackend';
 import { isAdminRole } from '../types/civic';
+import { VoiceMicControl } from './VoiceMicControl';
 import { Avatar, Badge, Button, Card, Input, Select, Textarea, Timeline, TimelineItem } from './ui';
 const WORKFLOW_ORDER = [
     'reported',
@@ -216,10 +218,11 @@ export const IssueDetailScreen = ({ language, user, issue, onBack, onSupportIssu
                 <option value="rejected">Rejected (with reason)</option>
               </Select>
             </div>
-            <div className="sm:col-span-5">
-              <Input placeholder={language === 'te'
+            <div className="flex items-start gap-1.5 sm:col-span-5">
+              <Input rootClassName="flex-1" placeholder={language === 'te'
                 ? 'అధికారి గమనిక నమోదు చేయండి...'
                 : 'Add official action note...'} value={officerNote} onChange={(e) => setOfficerNote(e.target.value)}/>
+              <VoiceMicControl compact continuous={false} voiceLang={getDefaultVoiceLang(language)} uiLanguage={language} onAppendTranscript={(spoken) => setOfficerNote((prev) => (prev ? `${prev.trimEnd()} ${spoken}` : spoken))}/>
             </div>
             <div className="sm:col-span-3">
               <Button type="submit" color="primary" isGlow className="w-full">
@@ -261,7 +264,10 @@ export const IssueDetailScreen = ({ language, user, issue, onBack, onSupportIssu
         </div>
 
         <form onSubmit={handleCommentSubmit} className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-end">
-          <Textarea rootClassName="flex-1" rows={2} placeholder={t.addComment} value={commentText} onChange={(e) => setCommentText(e.target.value)}/>
+          <div className="flex flex-1 items-end gap-2">
+            <Textarea rootClassName="flex-1" rows={2} placeholder={t.addComment} value={commentText} onChange={(e) => setCommentText(e.target.value)}/>
+            <VoiceMicControl compact continuous={false} voiceLang={getDefaultVoiceLang(language)} uiLanguage={language} onAppendTranscript={(spoken) => setCommentText((prev) => (prev ? `${prev.trimEnd()} ${spoken}` : spoken))}/>
+          </div>
           <Button type="submit" color="primary" isGlow className="shrink-0">
             <Send className="size-4"/>
             <span>{t.submitComment}</span>

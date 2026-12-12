@@ -20,34 +20,77 @@ service cloud.firestore {
       return hasRole('admin') || hasRole('super_admin');
     }
 
-    // User profiles:
-    // - Users can read their own profile; Super Admins can read/manage all profiles; Admins can read profiles.
-    // - Self-registration can only create a 'citizen' role (never self-escalate to admin/super_admin).
-    match /users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || isAdminOrSuperAdmin());
-      allow create: if isSignedIn() &&
-        request.auth.uid == userId &&
-        request.resource.data.role == 'citizen';
-      allow update: if isSignedIn() && (
-        (request.auth.uid == userId &&
-         request.resource.data.role == resource.data.role) ||
-        hasRole('super_admin')
+    // Username -> email lookup for Admin & Super Admin username login
+    match /usernames/{username} {
+      allow read: if true;
+      allow create, update: if isSignedIn() && (
+        hasRole('super_admin') ||
+        request.resource.data.role == 'citizen'
       );
       allow delete: if hasRole('super_admin');
     }
 
-    // Civic issues:
-    // - Signed-in users can read issues and create issues as citizen/admin/super_admin.
-    // - Citizens can support (upvote) or add comments; Admins and Super Admins can update status & official updates.
-    // - Only Super Admins can delete issues.
+    // User profiles:
+    // - Self-registration creates 'citizen' only.
+    // - Super Admin has full user management for Admins and Citizens.
+    // - Users can update their own profile (excluding role/status elevation).
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdminOrSuperAdmin());
+      allow create: if isSignedIn() && (
+        hasRole('super_admin') ||
+        (request.auth.uid == userId && request.resource.data.role == 'citizen')
+      );
+      allow update: if isSignedIn() && (
+        hasRole('super_admin') ||
+        (request.auth.uid == userId &&
+          request.resource.data.role == resource.data.role &&
+          request.resource.data.status == resource.data.status)
+      );
+      allow delete: if hasRole('super_admin');
+    }
+
+    // Civic complaints:
+    // - Citizens read their own; Admins read their district/department; Super Admins read all.
     match /issues/{issueId} {
-      allow read: if isSignedIn();
+      allow read: if isSignedIn() && (
+        hasRole('super_admin') ||
+        (hasRole('admin') && resource.data.location.districtId == userDoc().districtId) ||
+        resource.data.createdBy == request.auth.uid
+      );
       allow create: if isSignedIn() && request.resource.data.createdBy == request.auth.uid;
       allow update: if isSignedIn() && (
         isAdminOrSuperAdmin() ||
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['supportCount', 'supportedBy', 'comments', 'updatedAt'])
+        (resource.data.createdBy == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['supportCount', 'supportedBy', 'comments', 'updatedAt']))
       );
       allow delete: if hasRole('super_admin');
+    }
+
+    match /departments/{deptId} {
+      allow read: if isSignedIn();
+      allow write: if hasRole('super_admin');
+    }
+
+    match /districts/{districtId} {
+      allow read: if isSignedIn();
+      allow write: if hasRole('super_admin');
+    }
+
+    match /notifications/{notifId} {
+      allow read, update: if isSignedIn();
+      allow create: if isSignedIn();
+      allow delete: if hasRole('super_admin');
+    }
+
+    match /audit_logs/{logId} {
+      allow read: if hasRole('super_admin');
+      allow create: if isSignedIn();
+      allow update, delete: if false;
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if hasRole('super_admin');
     }
   }
 }

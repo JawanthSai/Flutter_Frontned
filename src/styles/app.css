@@ -7,144 +7,142 @@
     Inter, "Noto Sans Telugu", ui-sans-serif, system-ui, sans-serif;
 
   --shadow-soft:
-    rgba(145, 158, 171, 0.2) 0px 0px 2px 0px,
-    rgba(145, 158, 171, 0.12) 0px 12px 24px -4px;
-  --shadow-soft-dark: 0 18px 42px -12px rgb(3 7 18 / 65%);
+    rgba(15, 23, 42, 0.06) 0px 1px 3px 0px,
+    rgba(15, 23, 42, 0.04) 0px 6px 16px -4px;
+  --shadow-soft-dark: 0 10px 28px -8px rgba(15, 23, 42, 0.12);
 
-  --color-this-lighter: var(--color-indigo-400);
-  --color-this-light: var(--color-indigo-500);
-  --color-this: var(--color-indigo-600);
-  --color-this-darker: var(--color-indigo-700);
+  --color-this-lighter: var(--color-blue-400);
+  --color-this-light: var(--color-blue-500);
+  --color-this: var(--color-blue-600);
+  --color-this-darker: var(--color-blue-700);
 
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
 
-  --color-secondary-lighter: #ff75df;
-  --color-secondary-light: #ff2ecf;
-  --color-secondary: #e000ad;
-  --color-secondary-darker: #b8008c;
+  --color-secondary-lighter: #38bdf8;
+  --color-secondary-light: #0ea5e9;
+  --color-secondary: #0284c7;
+  --color-secondary-darker: #0369a1;
 
-  --color-info-lighter: var(--color-sky-400);
-  --color-info-light: var(--color-sky-500);
+  --color-info-lighter: var(--color-sky-500);
+  --color-info-light: var(--color-sky-600);
   --color-info: var(--color-sky-600);
   --color-info-darker: var(--color-sky-700);
 
-  --color-success-lighter: var(--color-emerald-400);
-  --color-success-light: var(--color-emerald-500);
+  --color-success-lighter: var(--color-emerald-500);
+  --color-success-light: var(--color-emerald-600);
   --color-success: var(--color-emerald-600);
   --color-success-darker: var(--color-emerald-700);
 
-  --color-warning-lighter: #ffba42;
-  --color-warning-light: #ffa71a;
-  --color-warning: #f59200;
-  --color-warning-darker: #db7c00;
+  --color-warning-lighter: #f59e0b;
+  --color-warning-light: #d97706;
+  --color-warning: #d97706;
+  --color-warning-darker: #b45309;
 
-  --color-error-lighter: #ff8a5c;
-  --color-error-light: #ff6933;
-  --color-error: #ff4f1a;
-  --color-error-darker: #e52e00;
+  --color-error-lighter: #ef4444;
+  --color-error-light: #dc2626;
+  --color-error: #dc2626;
+  --color-error-darker: #b91c1c;
 
-  --color-gray-150: #e9eef5;
+  --color-gray-150: #eef2f6;
 
-  --color-dark-50: #dde5f5;
-  --color-dark-100: #b4bfd9;
-  --color-dark-200: #9eaac4;
-  --color-dark-300: #6c7c9e;
-  --color-dark-400: #3d4e70;
-  --color-dark-450: #293859;
-  --color-dark-500: #1e2b47;
-  --color-dark-600: #1a2640;
-  --color-dark-700: #101a2e;
-  --color-dark-750: #0f1729;
-  --color-dark-800: #0c1221;
-  --color-dark-900: #050a16;
+  /* Light-theme readable neutral slate palette mapped for Tailux compatibility */
+  --color-dark-50: #0f172a;
+  --color-dark-100: #1e293b;
+  --color-dark-200: #475569;
+  --color-dark-300: #64748b;
+  --color-dark-400: #94a3b8;
+  --color-dark-450: #cbd5e1;
+  --color-dark-500: #e2e8f0;
+  --color-dark-600: #e2e8f0;
+  --color-dark-700: #f1f5f9;
+  --color-dark-750: #ffffff;
+  --color-dark-800: #f8fafc;
+  --color-dark-900: #f8fafc;
 
-  --color-primary-50: var(--color-indigo-50);
-  --color-primary-100: var(--color-indigo-100);
-  --color-primary-200: var(--color-indigo-200);
-  --color-primary-300: var(--color-indigo-300);
-  --color-primary-400: var(--color-indigo-400);
-  --color-primary-500: var(--color-indigo-500);
-  --color-primary-600: var(--color-indigo-600);
-  --color-primary-700: var(--color-indigo-700);
-  --color-primary-800: var(--color-indigo-800);
-  --color-primary-900: var(--color-indigo-900);
-  --color-primary-950: var(--color-indigo-950);
+  --color-primary-50: var(--color-blue-50);
+  --color-primary-100: var(--color-blue-100);
+  --color-primary-200: var(--color-blue-200);
+  --color-primary-300: var(--color-blue-300);
+  --color-primary-400: var(--color-blue-500);
+  --color-primary-500: var(--color-blue-600);
+  --color-primary-600: var(--color-blue-600);
+  --color-primary-700: var(--color-blue-700);
+  --color-primary-800: var(--color-blue-800);
+  --color-primary-900: var(--color-blue-900);
+  --color-primary-950: var(--color-blue-950);
 }
 
-/* Tailux Color Variant Tokens (must define --color-this* directly) */
+/* Tailux Color Variant Tokens */
 .this\:primary {
-  --color-this-lighter: var(--color-primary-400);
-  --color-this-light: var(--color-primary-500);
+  --color-this-lighter: var(--color-primary-500);
+  --color-this-light: var(--color-primary-600);
   --color-this: var(--color-primary-600);
   --color-this-darker: var(--color-primary-700);
 }
 
 .this\:secondary {
-  --color-this-lighter: var(--color-secondary-lighter);
-  --color-this-light: var(--color-secondary-light);
+  --color-this-lighter: var(--color-secondary-light);
+  --color-this-light: var(--color-secondary);
   --color-this: var(--color-secondary);
   --color-this-darker: var(--color-secondary-darker);
 }
 
 .this\:info {
-  --color-this-lighter: var(--color-info-lighter);
-  --color-this-light: var(--color-info-light);
+  --color-this-lighter: var(--color-info-light);
+  --color-this-light: var(--color-info);
   --color-this: var(--color-info);
   --color-this-darker: var(--color-info-darker);
 }
 
 .this\:success {
-  --color-this-lighter: var(--color-success-lighter);
-  --color-this-light: var(--color-success-light);
+  --color-this-lighter: var(--color-success-light);
+  --color-this-light: var(--color-success);
   --color-this: var(--color-success);
   --color-this-darker: var(--color-success-darker);
 }
 
 .this\:warning {
-  --color-this-lighter: var(--color-warning-lighter);
-  --color-this-light: var(--color-warning-light);
+  --color-this-lighter: var(--color-warning-light);
+  --color-this-light: var(--color-warning);
   --color-this: var(--color-warning);
   --color-this-darker: var(--color-warning-darker);
 }
 
 .this\:error {
-  --color-this-lighter: var(--color-error-lighter);
-  --color-this-light: var(--color-error-light);
+  --color-this-lighter: var(--color-error-light);
+  --color-this-light: var(--color-error);
   --color-this: var(--color-error);
   --color-this-darker: var(--color-error-darker);
 }
 
 @layer base {
   html {
-    @apply h-full [--surface-1:var(--color-dark-500)] [--surface-2:var(--color-dark-600)] [--surface-3:var(--color-dark-700)] [-webkit-tap-highlight-color:transparent] [text-rendering:optimizeLegibility];
-  }
-
-  html.dark {
-    @apply [color-scheme:dark];
+    @apply h-full [--surface-1:#e2e8f0] [--surface-2:#f1f5f9] [--surface-3:#ffffff] [-webkit-tap-highlight-color:transparent] [text-rendering:optimizeLegibility];
+    color-scheme: light;
   }
 
   body {
-    @apply min-h-full bg-dark-900 font-sans text-sm leading-5 text-dark-50 antialiased;
+    @apply min-h-full bg-slate-50 font-sans text-sm leading-5 text-slate-800 antialiased;
   }
 }
 
 @layer components {
   .btn {
-    @apply rounded-lg px-4 py-2 text-sm disabled:opacity-70 dark:disabled:opacity-60;
+    @apply rounded-lg px-4 py-2 text-sm disabled:opacity-60;
   }
 
   .btn-base {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 text-center font-medium tracking-wide outline-hidden transition-all duration-200 focus:outline-hidden disabled:pointer-events-none disabled:select-none;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 text-center font-medium tracking-wide outline-hidden transition-all duration-150 focus:outline-hidden disabled:pointer-events-none disabled:select-none;
   }
 
   .badge-base {
-    @apply inline-flex items-center justify-center gap-1 align-baseline font-medium leading-none tracking-wide;
+    @apply inline-flex items-center justify-center gap-1 align-baseline font-semibold leading-none tracking-wide;
   }
 
   .badge {
-    @apply rounded-md px-2.5 py-1 text-xs;
+    @apply rounded-full px-2.5 py-1 text-xs;
   }
 
   .avatar-display {
@@ -162,28 +160,28 @@
 
   .form-input-base,
   .form-textarea-base {
-    @apply block w-full appearance-none bg-transparent tracking-wide outline-hidden transition-colors duration-200 ease-in-out placeholder:font-light focus:outline-hidden disabled:select-none;
+    @apply block w-full appearance-none bg-transparent tracking-wide outline-hidden transition-colors duration-150 ease-in-out placeholder:font-normal focus:outline-hidden disabled:select-none;
   }
 
   .form-input,
   .form-textarea {
-    @apply rounded-lg border border-transparent px-3 py-2 text-start text-sm text-gray-800 placeholder:font-light placeholder:text-gray-600 dark:text-dark-50 dark:placeholder:text-dark-300;
+    @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-start text-sm text-slate-900 placeholder:text-slate-400;
   }
 
   .form-textarea {
-    @apply resize-none;
+    @apply resize-y;
   }
 
   .form-select-base {
-    @apply block w-full appearance-none tracking-wide outline-hidden transition-colors duration-200 ease-in-out focus:outline-hidden disabled:select-none;
+    @apply block w-full appearance-none tracking-wide outline-hidden transition-colors duration-150 ease-in-out focus:outline-hidden disabled:select-none;
   }
 
   .form-select {
-    @apply rounded-lg border border-transparent bg-(--bg-color) px-3 py-2 text-start text-sm text-gray-800 [--bg-color:transparent] dark:text-dark-50;
+    @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-start text-sm text-slate-900;
   }
 
   .form-checkbox {
-    @apply relative inline-block size-4.5 shrink-0 cursor-pointer select-none appearance-none overflow-hidden rounded-sm border outline-hidden transition-all duration-200 ease-out [print-color-adjust:exact] before:absolute before:inset-0 before:h-full before:w-full before:origin-bottom before:scale-0 before:duration-200 before:ease-in-out checked:before:scale-100 hover:shadow-lg focus:outline-hidden;
+    @apply relative inline-block size-4.5 shrink-0 cursor-pointer select-none appearance-none overflow-hidden rounded-sm border outline-hidden transition-all duration-150 ease-out [print-color-adjust:exact] before:absolute before:inset-0 before:h-full before:w-full before:origin-bottom before:scale-0 before:duration-150 before:ease-in-out checked:before:scale-100 hover:shadow-xs focus:outline-hidden;
     --tw-thumb: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='1' fill='%23fff'/%3E%3C/svg%3E");
   }
 
@@ -196,7 +194,7 @@
   }
 
   .progress-rail {
-    @apply relative flex h-2 w-full overflow-hidden rounded-full [--p-from:translateX(-100%)] [--p-to:translateX(0)];
+    @apply relative flex h-2 w-full overflow-hidden rounded-full bg-slate-200 [--p-from:translateX(-100%)] [--p-to:translateX(0)];
   }
 
   .progress.is-active::before {
@@ -225,7 +223,7 @@
   }
 
   .timeline-item:not(:last-child)::before {
-    @apply bg-gray-300 dark:bg-dark-400;
+    @apply bg-slate-200;
   }
 
   .timeline-item:last-child {
@@ -233,7 +231,7 @@
   }
 
   .timeline-item:last-child::before {
-    @apply bg-linear-to-b from-gray-300 to-transparent dark:from-dark-400;
+    @apply bg-linear-to-b from-slate-200 to-transparent;
   }
 }
 
@@ -249,7 +247,7 @@
 }
 
 /* =========================================
-   Animated Andhra Pradesh Map Background
+   Light Government AP Map Backdrop (Login / Interactive Map)
    ========================================= */
 .ap-map-backdrop {
   position: fixed;
@@ -258,14 +256,14 @@
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(circle at 75% 32%, rgba(56, 189, 248, 0.16), transparent 50%),
-    radial-gradient(circle at 22% 72%, rgba(99, 102, 241, 0.18), transparent 50%),
-    linear-gradient(135deg, #050a16 0%, #0d1528 52%, #060b18 100%);
+    radial-gradient(circle at 72% 30%, rgba(37, 99, 235, 0.08), transparent 52%),
+    radial-gradient(circle at 22% 72%, rgba(14, 165, 233, 0.09), transparent 50%),
+    linear-gradient(135deg, #f8fafc 0%, #eff6ff 52%, #f1f5f9 100%);
 }
 
 .ap-map-backdrop.ap-map-interactive {
   pointer-events: auto;
-  z-index: 5;
+  z-index: 25;
 }
 
 .ap-particle-canvas {
@@ -279,19 +277,9 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+    linear-gradient(rgba(37, 99, 235, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(37, 99, 235, 0.045) 1px, transparent 1px);
   background-size: 48px 48px;
-  animation: gridDrift 28s linear infinite;
-}
-
-@keyframes gridDrift {
-  0% {
-    background-position: 0 0;
-  }
-  100% {
-    background-position: 48px 48px;
-  }
 }
 
 .ap-svg-stage {
@@ -301,7 +289,7 @@
   align-items: center;
   justify-content: center;
   padding: 2.5rem 1.25rem;
-  opacity: 0.92;
+  opacity: 0.95;
   transition: transform 0.6s ease, opacity 0.4s ease, padding 0.4s ease;
 }
 
@@ -321,7 +309,7 @@
   width: min(1150px, 98vw);
   height: min(820px, 88vh);
   overflow: visible;
-  filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.25));
+  filter: drop-shadow(0 12px 28px rgba(37, 99, 235, 0.14));
 }
 
 .ap-state-silhouette {
@@ -331,10 +319,10 @@
 @keyframes stateBreathe {
   0%,
   100% {
-    fill-opacity: 0.78;
+    fill-opacity: 0.85;
   }
   50% {
-    fill-opacity: 0.94;
+    fill-opacity: 0.96;
   }
 }
 
@@ -373,7 +361,7 @@
 @keyframes radarPulse {
   0% {
     transform: scale(0.45);
-    opacity: 0.92;
+    opacity: 0.85;
   }
   100% {
     transform: scale(2.1);
@@ -382,7 +370,7 @@
 }
 
 .ap-region-label {
-  fill: rgba(226, 232, 240, 0.2);
+  fill: rgba(30, 58, 138, 0.18);
   font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.22em;
@@ -395,16 +383,16 @@
 }
 
 .ap-district-label {
-  fill: rgba(241, 245, 249, 0.9);
+  fill: #0f172a;
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 700;
   paint-order: stroke;
-  stroke: rgba(5, 10, 22, 0.9);
-  stroke-width: 3px;
+  stroke: rgba(255, 255, 255, 0.95);
+  stroke-width: 3.2px;
 }
 
 .ap-district-label.is-selected {
-  fill: #ffffff;
+  fill: #1d4ed8;
   font-size: 12.5px;
   font-weight: 800;
 }
@@ -413,16 +401,16 @@
   position: fixed;
   left: 1.25rem;
   bottom: 1.5rem;
-  z-index: 12;
+  z-index: 26;
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  padding: 0.65rem 0.95rem;
-  border-radius: 14px;
-  background: rgba(15, 23, 41, 0.88);
-  border: 1px solid rgba(41, 56, 89, 0.85);
-  backdrop-filter: blur(16px);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #cbd5e1;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
 }
 
 .ap-callout-dot {
@@ -434,31 +422,16 @@
 .ap-callout-title {
   font-size: 0.88rem;
   font-weight: 700;
+  color: #0f172a;
 }
 
 .ap-callout-sub {
-  color: var(--color-dark-200);
+  color: #64748b;
   font-weight: 500;
 }
 
 .ap-callout-meta {
   font-size: 0.75rem;
-  color: var(--color-info-lighter);
-}
-
-.demo-ribbon {
-  position: fixed;
-  top: 10px;
-  right: -28px;
-  z-index: 60;
-  width: 110px;
-  text-align: center;
-  transform: rotate(45deg);
-  background: linear-gradient(90deg, #e000ad, #6366f1);
-  color: #fff;
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  padding: 2px 0;
-  pointer-events: none;
+  color: #2563eb;
+  font-weight: 600;
 }

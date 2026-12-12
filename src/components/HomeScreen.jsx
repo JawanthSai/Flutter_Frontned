@@ -49,8 +49,8 @@ export const HomeScreen = ({ language, user, issues, focusedDistrictId, interact
                   <Crown className="size-3"/>
                   <span>
                     {language === 'te'
-                    ? 'రాష్ట్ర సూపర్ అడ్మిన్ · మొత్తం 26 జిల్లాలు'
-                    : 'State Super Admin · All 26 Districts'}
+                    ? 'రాష్ట్ర సూపర్ అడ్మిన్ · మొత్తం 28 జిల్లాలు'
+                    : 'State Super Admin · All 28 Districts'}
                   </span>
                 </Badge>) : user.role === 'admin' ? (<Badge color="secondary" variant="soft">
                   <ShieldCheck className="size-3"/>
@@ -79,8 +79,8 @@ export const HomeScreen = ({ language, user, issues, focusedDistrictId, interact
                 : `Review, verify, and update all civic issues assigned to ${mandalOrCity}`
             : user.role === 'super_admin'
                 ? language === 'te'
-                    ? 'ఆంధ్రప్రదేశ్ రాష్ట్రవ్యాప్తంగా ఉన్న అన్ని 26 జిల్లాల సమస్యలను పర్యవేక్షించండి'
-                    : 'Monitor and govern civic issues across all 26 districts of Andhra Pradesh'
+                    ? 'ఆంధ్రప్రదేశ్ రాష్ట్రవ్యాప్తంగా ఉన్న అన్ని 28 జిల్లాల సమస్యలను పర్యవేక్షించండి'
+                    : 'Monitor and govern civic issues across all 28 districts of Andhra Pradesh'
                 : t.overviewSub}
             </p>
           </div>
@@ -111,8 +111,8 @@ export const HomeScreen = ({ language, user, issues, focusedDistrictId, interact
                 : `${mandalOrCity} Mandal Issues`
             : user.role === 'super_admin'
                 ? language === 'te'
-                    ? 'రాష్ట్రవ్యాప్త సమస్యలు (26 జిల్లాలు)'
-                    : 'All State Issues (26 Districts)'
+                    ? 'రాష్ట్రవ్యాప్త సమస్యలు (28 జిల్లాలు)'
+                    : 'All State Issues (28 Districts)'
                 : t.issues}
               </div>
               <div className="text-xs text-dark-200">{metrics.total} reports</div>

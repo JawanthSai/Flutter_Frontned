@@ -9,7 +9,7 @@ export const Select = forwardRef(({ label, prefix, suffix = <ChevronDown classNa
         : 'text-gray-400 peer-focus:text-primary-600 dark:text-dark-300 dark:peer-focus:text-primary-400');
     return (<div className={clsx('input-root', rootClassName)}>
         {label && (<label htmlFor={inputId} className="input-label">
-            <span className="input-label text-xs font-semibold text-dark-100">
+            <span className="input-label text-xs font-semibold text-slate-700">
               {label}
             </span>
           </label>)}
@@ -20,10 +20,10 @@ export const Select = forwardRef(({ label, prefix, suffix = <ChevronDown classNa
             suffix && 'pr-9',
             prefix && 'pl-9',
             error
-                ? 'border-error dark:border-error-lighter'
+                ? 'border-red-500'
                 : disabled
-                    ? 'cursor-not-allowed border-gray-300 bg-gray-150 opacity-60 dark:border-dark-500 dark:bg-dark-600'
-                    : 'peer border-gray-300 hover:border-gray-400 focus:border-primary-600 dark:border-dark-450 dark:bg-dark-800/80 dark:hover:border-dark-400 dark:focus:border-primary-400'
+                    ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500'
+                    : 'peer border-slate-300 bg-white text-slate-900 hover:border-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15'
         ], className)} {...rest}>
             {children ||
             data.map((item) => {

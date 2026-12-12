@@ -3,6 +3,8 @@ import { Building2, Crown, Filter, MapPin, Search, ShieldCheck, ThumbsUp, UserCh
 import { getChildLocations, getLocationName } from '../data/apLocations';
 import { CATEGORIES } from '../data/demoData';
 import { REPORTED_FOR_META, SEVERITY_META, STATUS_META, UI_COPY } from '../data/i18n';
+import { getDefaultVoiceLang } from '../hooks/useVoiceInput';
+import { VoiceMicControl } from './VoiceMicControl';
 import { Badge, Button, Card, Input, Select } from './ui';
 export const IssuesScreen = ({ language, user, issues, selectedDistrictFilter, onChangeDistrictFilter, onSelectIssue, onSupportIssue }) => {
     const t = UI_COPY[language];
@@ -79,8 +81,8 @@ export const IssuesScreen = ({ language, user, issues, selectedDistrictFilter, o
                 : `${mandalOrCityName} Mandal Issues`
             : isSuperAdmin
                 ? language === 'te'
-                    ? 'రాష్ట్రవ్యాప్త సమస్యలు (26 జిల్లాలు)'
-                    : 'State-Wide Issues (All 26 Districts)'
+                    ? 'రాష్ట్రవ్యాప్త సమస్యలు (28 జిల్లాలు)'
+                    : 'State-Wide Issues (All 28 Districts)'
                 : t.issues}
               </h2>
               {isAdmin && (<Badge color="secondary" variant="soft">
@@ -103,8 +105,8 @@ export const IssuesScreen = ({ language, user, issues, selectedDistrictFilter, o
                 : `Showing all issues routed to ${mandalOrCityName} (${getLocationName(user.location.districtId, language)})`
             : isSuperAdmin
                 ? language === 'te'
-                    ? 'ఆంధ్రప్రదేశ్ రాష్ట్రంలోని అన్ని 26 జిల్లాల సమస్యలను ఫిల్టర్ చేసి పర్యవేక్షించండి'
-                    : 'All citizen issues across 26 Andhra Pradesh districts'
+                    ? 'ఆంధ్రప్రదేశ్ రాష్ట్రంలోని అన్ని 28 జిల్లాల సమస్యలను ఫిల్టర్ చేసి పర్యవేక్షించండి'
+                    : 'All citizen issues across 28 Andhra Pradesh districts'
                 : language === 'te'
                     ? 'స్థాయి, విభాగం, జిల్లా మరియు స్థితి ఆధారంగా ఫిల్టర్ చేయండి'
                     : 'Filter by Status, Category, Reported For, and AP District'}
@@ -134,7 +136,10 @@ export const IssuesScreen = ({ language, user, issues, selectedDistrictFilter, o
         </div>
 
         <div className={`grid grid-cols-1 gap-3 ${isAdmin ? 'md:grid-cols-4' : 'md:grid-cols-5'}`}>
-          <Input prefix={<Search className="size-4"/>} placeholder={language === 'te' ? 'సమస్యలను వెతకండి...' : 'Search issues or ID...'} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}/>
+          <div className="flex items-start gap-1.5">
+            <Input rootClassName="flex-1" prefix={<Search className="size-4"/>} placeholder={language === 'te' ? 'సమస్యలను వెతకండి...' : 'Search issues or ID...'} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}/>
+            <VoiceMicControl compact continuous={false} voiceLang={getDefaultVoiceLang(language)} uiLanguage={language} onAppendTranscript={(spoken) => setSearchQuery((prev) => (prev ? `${prev.trimEnd()} ${spoken}` : spoken))}/>
+          </div>
 
           {!isAdmin && (<Select value={selectedDistrictFilter || 'all'} onChange={(e) => onChangeDistrictFilter(e.target.value)}>
               <option value="all">{t.allDistricts}</option>

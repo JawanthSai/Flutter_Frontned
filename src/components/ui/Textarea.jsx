@@ -5,7 +5,7 @@ export const Textarea = forwardRef(({ label, description, className, rootClassNa
     const inputId = useTailuxId(id, 'textarea');
     return (<div className={clsx('input-root', rootClassName)}>
         {label && (<label htmlFor={inputId} className="input-label">
-            <span className="input-label text-xs font-semibold text-dark-100">
+            <span className="input-label text-xs font-semibold text-slate-700">
               {label}
             </span>
           </label>)}
@@ -14,10 +14,10 @@ export const Textarea = forwardRef(({ label, description, className, rootClassNa
           <textarea ref={ref} id={inputId} disabled={disabled} className={clsx('form-textarea-base', !unstyled && [
             'form-textarea',
             error
-                ? 'border-error dark:border-error-lighter'
+                ? 'border-red-500'
                 : disabled
-                    ? 'cursor-not-allowed border-gray-300 bg-gray-150 opacity-60 dark:border-dark-500 dark:bg-dark-600'
-                    : 'peer border-gray-300 hover:border-gray-400 focus:border-primary-600 dark:border-dark-450 dark:bg-dark-800/75 dark:hover:border-dark-400 dark:focus:border-primary-400'
+                    ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500'
+                    : 'peer border-slate-300 bg-white text-slate-900 hover:border-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15'
         ], className)} {...rest}/>
         </div>
 

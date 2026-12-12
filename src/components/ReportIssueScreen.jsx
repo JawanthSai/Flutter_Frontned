@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, Camera, CheckCircle2, EyeOff, Mic, Send, ThumbsUp } from 'lucide-react';
+import { AlertCircle, Camera, CheckCircle2, EyeOff, Send, ThumbsUp } from 'lucide-react';
 import { getLocationName } from '../data/apLocations';
 import { CATEGORIES } from '../data/demoData';
 import { REPORTED_FOR_META, SEVERITY_META, UI_COPY } from '../data/i18n';
+import { getDefaultVoiceLang } from '../hooks/useVoiceInput';
 import { ChainedLocationPicker } from './ChainedLocationPicker';
+import { VoiceMicControl } from './VoiceMicControl';
 import { Badge, Button, Card, Input, Select, Switch, Textarea } from './ui';
 export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHighlight, onCreateIssue, onSupportExisting, onToast }) => {
     const t = UI_COPY[language];
@@ -18,8 +20,7 @@ export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHi
     const [severity, setSeverity] = useState('medium');
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
-    const [voiceLang, setVoiceLang] = useState(language);
-    const [isRecording, setIsRecording] = useState(false);
+    const [voiceLang, setVoiceLang] = useState(() => getDefaultVoiceLang(language));
     const [anonymous, setAnonymous] = useState(false);
     const [attachedMedia, setAttachedMedia] = useState([
         'site_photo_demo.jpg'
@@ -38,30 +39,11 @@ export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHi
             setSubCategoryId(cat.subCategories[0].id);
         }
     };
-    const handleVoiceDemo = () => {
-        setIsRecording(true);
-        setTimeout(() => {
-            setIsRecording(false);
-            if (voiceLang === 'te') {
-                if (!title) {
-                    setTitle('వీధిలో తాగునీటి పైపులైన్ లీకేజీ సమస్య');
-                }
-                setDescription((prev) => prev
-                    ? `${prev}\nమా వీధిలో గత మూడు రోజులుగా తాగునీటి పైపు పగిలి నీరు వృథా అవుతోంది. దయచేసి తక్షణమే మరమ్మతు చేయండి.`
-                    : 'మా వీధిలో గత మూడు రోజులుగా తాగునీటి పైపు పగిలి నీరు వృథా అవుతోంది. దయచేసి తక్షణమే మరమ్మతు చేయండి.');
-            }
-            else {
-                if (!title) {
-                    setTitle('Civic utility repair needed in our locality');
-                }
-                setDescription((prev) => prev
-                    ? `${prev}\nResidents in our street have been facing this issue for three days. Requesting field verification and prompt resolution.`
-                    : 'Residents in our street have been facing this issue for three days. Requesting field verification and prompt resolution.');
-            }
-            onToast(voiceLang === 'te'
-                ? 'తెలుగు వాయిస్ ట్రాన్స్‌క్రిప్షన్ జోడించబడింది'
-                : 'Voice dictation transcribed into description');
-        }, 850);
+    const appendText = (setter) => (spoken) => {
+        const clean = spoken.trim();
+        if (!clean)
+            return;
+        setter((prev) => (prev ? `${prev.trimEnd()} ${clean}` : clean));
     };
     const handleAddDemoPhoto = () => {
         const nextFile = `evidence_${attachedMedia.length + 1}_compressed.jpg`;
@@ -137,8 +119,8 @@ export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHi
             <h2 className="text-xl font-bold text-white">{t.reportIssue}</h2>
             <p className="mt-0.5 text-xs text-dark-200">
               {language === 'te'
-            ? 'గ్రామీణ / పట్టణ చిరునామా, విభాగం మరియు తెలుగు వాయిస్ మద్దతుతో'
-            : 'Smart Rural/Urban routing, duplicate detection & bilingual voice demo'}
+            ? 'గ్రామీణ / పట్టణ చిరునామా, విభాగం మరియు లైవ్ వాయిస్ ఇన్‌పుట్ మద్దతుతో'
+            : 'Smart Rural/Urban routing, duplicate detection & live Speech-to-Text'}
             </p>
           </div>
           <Badge color="secondary" variant="soft" className="px-3 py-1.5">
@@ -227,38 +209,25 @@ export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHi
             </Button>
           </div>)}
 
-        <Input label={t.issueTitle} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={language === 'te'
+        <div className="flex items-end gap-2">
+          <Input rootClassName="flex-1" label={t.issueTitle} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={language === 'te'
             ? 'ఉదా: ప్రధాన వీధిలో నీటి పైపులైన్ లీకేజీ'
             : 'e.g. Water pipeline leakage near main road'}/>
+          <VoiceMicControl compact continuous={false} voiceLang={voiceLang} uiLanguage={language} onAppendTranscript={appendText(setTitle)}/>
+        </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-semibold text-dark-100">
               {t.description}
             </span>
-            <div className="flex items-center gap-1.5">
-              <Button variant={voiceLang === 'te' ? 'soft' : 'outlined'} color={voiceLang === 'te' ? 'info' : 'neutral'} className="px-2.5 py-1 text-xs" onClick={() => setVoiceLang('te')}>
-                తెలుగు
-              </Button>
-              <Button variant={voiceLang === 'en' ? 'soft' : 'outlined'} color={voiceLang === 'en' ? 'info' : 'neutral'} className="px-2.5 py-1 text-xs" onClick={() => setVoiceLang('en')}>
-                English
-              </Button>
-              <Button color={isRecording ? 'error' : 'secondary'} variant={isRecording ? 'filled' : 'soft'} className="px-3 py-1 text-xs" onClick={handleVoiceDemo}>
-                <Mic className="size-3.5"/>
-                <span>
-                  {isRecording
-            ? language === 'te'
-                ? 'వింటోంది...'
-                : 'Listening...'
-            : t.voiceInput}
-                </span>
-              </Button>
-            </div>
           </div>
 
+          <VoiceMicControl voiceLang={voiceLang} onChangeVoiceLang={setVoiceLang} uiLanguage={language} buttonLabel={t.voiceInput} onAppendTranscript={appendText(setDescription)}/>
+
           <Textarea rows={4} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={language === 'te'
-            ? 'సమస్య ఎక్కడ ఉంది, ఎంతకాలంగా ఉందో వివరించండి...'
-            : 'Describe exact landmark, duration, and impact...'}/>
+            ? 'సమస్య ఎక్కడ ఉంది, ఎంతకాలంగా ఉందో టైప్ చేయండి లేదా మైక్రోఫోన్‌లో మాట్లాడండి...'
+            : 'Type or use the microphone to describe exact landmark, duration, and impact...'}/>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-dark-450/60 pt-4">
