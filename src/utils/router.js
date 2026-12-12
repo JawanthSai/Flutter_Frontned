@@ -30,6 +30,7 @@ export const CITIZEN_ROUTES = [
   'register-complaint',
   'complaints',
   'track',
+  'live-map',
   'complaint-detail',
   'notifications',
   'profile'

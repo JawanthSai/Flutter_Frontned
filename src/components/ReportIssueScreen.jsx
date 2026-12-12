@@ -86,6 +86,8 @@ export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHi
                 : undefined,
             anonymous,
             createdBy: user.id,
+            citizenCategory: user.citizenCategory || 'General',
+            createdAtMs: Date.now(),
             reporterDisplayName: anonymous
                 ? `Anonymous Citizen · ${leafName}`
                 : `${user.name} · ${leafName}`,
@@ -116,8 +118,8 @@ export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHi
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold text-white">{t.reportIssue}</h2>
-            <p className="mt-0.5 text-xs text-dark-200">
+            <h2 className="text-xl font-bold text-slate-900">{t.reportIssue}</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
               {language === 'te'
             ? 'గ్రామీణ / పట్టణ చిరునామా, విభాగం మరియు లైవ్ వాయిస్ ఇన్‌పుట్ మద్దతుతో'
             : 'Smart Rural/Urban routing, duplicate detection & live Speech-to-Text'}
@@ -147,10 +149,10 @@ export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHi
         </div>
 
         <div>
-          <span className="mb-1.5 block text-xs font-semibold text-dark-100">
+          <span className="mb-1.5 block text-xs font-semibold text-slate-700">
             {t.ownAreaQuestion}
           </span>
-          <div className="inline-flex flex-wrap gap-2 rounded-xl border border-dark-450/70 bg-dark-800/70 p-1">
+          <div className="inline-flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-100 p-1">
             <Button variant={ownArea ? 'filled' : 'flat'} color={ownArea ? 'primary' : 'neutral'} className="px-3.5 py-1.5 text-xs" onClick={() => {
             setOwnArea(true);
             onDistrictHighlight(user.location.districtId);
@@ -163,7 +165,7 @@ export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHi
           </div>
         </div>
 
-        {!ownArea && (<div className="rounded-xl border border-dark-450/60 bg-dark-800/50 p-4">
+        {!ownArea && (<div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <ChainedLocationPicker language={language} value={customLocation} onChange={setCustomLocation} onDistrictHighlight={onDistrictHighlight}/>
           </div>)}
 
@@ -189,7 +191,7 @@ export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHi
           </Select>
         </div>
 
-        {potentialDuplicate && (<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/15 p-3.5 text-xs text-warning-lighter">
+        {potentialDuplicate && (<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
             <div className="flex items-center gap-2">
               <AlertCircle className="size-4 shrink-0"/>
               <span>
@@ -218,7 +220,7 @@ export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHi
 
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-dark-100">
+            <span className="text-xs font-semibold text-slate-700">
               {t.description}
             </span>
           </div>
@@ -230,14 +232,14 @@ export const ReportIssueScreen = ({ language, user, existingIssues, onDistrictHi
             : 'Type or use the microphone to describe exact landmark, duration, and impact...'}/>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-dark-450/60 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-4">
           <div className="flex flex-wrap items-center gap-2">
             <Button color="neutral" variant="outlined" className="px-3 py-1.5 text-xs" onClick={handleAddDemoPhoto}>
               <Camera className="size-3.5"/>
               <span>
                 {language === 'te'
             ? 'ఫోటో / వీడియో జోడించండి'
-            : 'Attach Photo (Demo)'}
+            : 'Attach Photo'}
               </span>
             </Button>
             {attachedMedia.map((file, idx) => (<Badge key={idx} color="success" variant="soft">

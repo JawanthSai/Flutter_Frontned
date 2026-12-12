@@ -92,42 +92,42 @@ export const IssueDetailScreen = ({ language, user, issue, onBack, onSupportIssu
               {sub ? ` · ${language === 'te' ? sub.nameTe : sub.name}` : ''}
             </Badge>
           </div>
-          <span className="text-xs font-bold text-dark-300">{issue.id}</span>
+          <span className="text-xs font-bold text-slate-500">{issue.id}</span>
         </div>
 
-        <h2 className="mt-3 text-2xl font-bold text-white">{issue.title}</h2>
-        <p className="mt-2 text-sm leading-6 text-dark-100">
+        <h2 className="mt-3 text-2xl font-bold text-slate-900">{issue.title}</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-700">
           {issue.description}
         </p>
 
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="flex items-start gap-3 rounded-xl border border-dark-450/60 bg-dark-800/55 p-3">
-            <MapPin className="mt-0.5 size-4 shrink-0 text-info-lighter"/>
+          <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-blue-600"/>
             <div>
-              <div className="text-xs text-dark-300">
+              <div className="text-xs text-slate-500">
                 {language === 'te' ? 'ప్రాంతం' : 'Location'}
               </div>
-              <div className="text-sm font-semibold text-white">
+              <div className="text-sm font-semibold text-slate-900">
                 {locationSummary} ({issue.location.pincode})
               </div>
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-xl border border-dark-450/60 bg-dark-800/55 p-3">
-            <Building2 className="mt-0.5 size-4 shrink-0 text-secondary-lighter"/>
+          <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <Building2 className="mt-0.5 size-4 shrink-0 text-sky-600"/>
             <div>
-              <div className="text-xs text-dark-300">
+              <div className="text-xs text-slate-500">
                 {language === 'te' ? 'సంబంధిత శాఖ' : 'Assigned Authority'}
               </div>
-              <div className="text-sm font-semibold text-white">{authority}</div>
+              <div className="text-sm font-semibold text-slate-900">{authority}</div>
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-xl border border-dark-450/60 bg-dark-800/55 p-3">
-            <User className="mt-0.5 size-4 shrink-0 text-success-lighter"/>
+          <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <User className="mt-0.5 size-4 shrink-0 text-emerald-600"/>
             <div>
-              <div className="text-xs text-dark-300">{t.reportedFor}</div>
-              <div className="text-sm font-semibold text-white">
+              <div className="text-xs text-slate-500">{t.reportedFor}</div>
+              <div className="text-sm font-semibold text-slate-900">
                 {language === 'te' ? rf.te : rf.en} ·{' '}
                 {issue.anonymous
             ? language === 'te'
@@ -141,13 +141,13 @@ export const IssueDetailScreen = ({ language, user, issue, onBack, onSupportIssu
             </div>
           </div>
 
-          <div className="flex items-start gap-3 rounded-xl border border-dark-450/60 bg-dark-800/55 p-3">
-            <Clock className="mt-0.5 size-4 shrink-0 text-warning-lighter"/>
+          <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <Clock className="mt-0.5 size-4 shrink-0 text-amber-600"/>
             <div>
-              <div className="text-xs text-dark-300">
+              <div className="text-xs text-slate-500">
                 GPS · {language === 'te' ? 'నమోదు సమయం' : 'Timestamp'}
               </div>
-              <div className="text-sm font-semibold text-white">
+              <div className="text-sm font-semibold text-slate-900">
                 {issue.geo.lat.toFixed(3)}, {issue.geo.lng.toFixed(3)} ·{' '}
                 {issue.createdAt}
               </div>
@@ -155,7 +155,7 @@ export const IssueDetailScreen = ({ language, user, issue, onBack, onSupportIssu
           </div>
         </div>
 
-        {issue.geo.gpsMismatch && isAdminRole(user.role) && (<div className="mt-4 flex items-center gap-2 rounded-xl border border-warning/40 bg-warning/15 p-3 text-xs text-warning-lighter">
+        {issue.geo.gpsMismatch && isAdminRole(user.role) && (<div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
             <AlertTriangle className="size-4 shrink-0"/>
             <span>
               {language === 'te'
@@ -174,7 +174,7 @@ export const IssueDetailScreen = ({ language, user, issue, onBack, onSupportIssu
 
       {/* Tailux Timeline Component */}
       <Card className="p-5 sm:p-6">
-        <h3 className="text-lg font-bold text-white">{t.timeline}</h3>
+        <h3 className="text-lg font-bold text-slate-900">{t.timeline}</h3>
 
         <div className="my-4 flex flex-wrap gap-2">
           {WORKFLOW_ORDER.map((step) => {
@@ -193,8 +193,8 @@ export const IssueDetailScreen = ({ language, user, issue, onBack, onSupportIssu
           {issue.updates.map((u, idx) => (<TimelineItem key={u.id} title={language === 'te'
                 ? STATUS_META[u.status].te
                 : STATUS_META[u.status].en} time={u.changedAt} color={STATUS_META[u.status].tailuxColor} isPing={idx === issue.updates.length - 1}>
-              <p className="text-dark-100">{u.note}</p>
-              <p className="mt-1 text-xs text-dark-300">
+              <p className="text-slate-700">{u.note}</p>
+              <p className="mt-1 text-xs text-slate-500">
                 {u.changedBy} ({u.changedByRole})
               </p>
             </TimelineItem>))}
@@ -202,9 +202,9 @@ export const IssueDetailScreen = ({ language, user, issue, onBack, onSupportIssu
       </Card>
 
       {/* Official Status Update Panel (Admin & Super Admin) */}
-      {isAdminRole(user.role) && (<Card className="border-primary-500/40 p-5 sm:p-6">
-          <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-white">
-            <ShieldAlert className="size-4 text-primary-400"/>
+      {isAdminRole(user.role) && (<Card className="border-blue-200 p-5 sm:p-6">
+          <h3 className="mb-3 flex items-center gap-2 text-base font-bold text-slate-900">
+            <ShieldAlert className="size-4 text-blue-600"/>
             <span>{t.officerActions}</span>
           </h3>
 
@@ -234,31 +234,31 @@ export const IssueDetailScreen = ({ language, user, issue, onBack, onSupportIssu
 
       {/* Comments Card */}
       <Card className="p-5 sm:p-6">
-        <h3 className="mb-4 flex items-center gap-2 text-lg font-bold text-white">
-          <MessageSquare className="size-4 text-info-lighter"/>
+        <h3 className="mb-4 flex items-center gap-2 text-lg font-bold text-slate-900">
+          <MessageSquare className="size-4 text-blue-600"/>
           <span>
             {t.comments} ({issue.comments.length})
           </span>
         </h3>
 
         <div className="space-y-3">
-          {issue.comments.length === 0 ? (<p className="text-sm text-dark-300">
+          {issue.comments.length === 0 ? (<p className="text-sm text-slate-500">
               {language === 'te'
                 ? 'ఇంకా వ్యాఖ్యలు లేవు. మొదటి వ్యాఖ్యను జోడించండి.'
                 : 'No comments yet. Add an update or question below.'}
-            </p>) : (issue.comments.map((c) => (<div key={c.id} className="flex items-start gap-3 rounded-xl border border-dark-450/60 bg-dark-800/55 p-3.5">
+            </p>) : (issue.comments.map((c) => (<div key={c.id} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <Avatar name={c.authorName} size={9}/>
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-bold text-white">
+                    <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
                       <span>{c.authorName}</span>
                       {isAdminRole(c.authorRole) && (<Badge color={c.authorRole === 'super_admin' ? 'warning' : 'secondary'} variant="soft">
                           {formatRoleLabel(c.authorRole, language)}
                         </Badge>)}
                     </div>
-                    <span className="text-xs text-dark-300">{c.createdAt}</span>
+                    <span className="text-xs text-slate-500">{c.createdAt}</span>
                   </div>
-                  <p className="mt-1 text-sm text-dark-100">{c.text}</p>
+                  <p className="mt-1 text-sm text-slate-700">{c.text}</p>
                 </div>
               </div>)))}
         </div>

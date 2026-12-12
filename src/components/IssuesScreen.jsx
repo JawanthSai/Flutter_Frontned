@@ -6,9 +6,9 @@ import { REPORTED_FOR_META, SEVERITY_META, STATUS_META, UI_COPY } from '../data/
 import { getDefaultVoiceLang } from '../hooks/useVoiceInput';
 import { VoiceMicControl } from './VoiceMicControl';
 import { Badge, Button, Card, Input, Select } from './ui';
-export const IssuesScreen = ({ language, user, issues, selectedDistrictFilter, onChangeDistrictFilter, onSelectIssue, onSupportIssue }) => {
+export const IssuesScreen = ({ language, user, issues, defaultScopeTab = 'all', selectedDistrictFilter, onChangeDistrictFilter, onSelectIssue, onSupportIssue }) => {
     const t = UI_COPY[language];
-    const [scopeTab, setScopeTab] = useState('all');
+    const [scopeTab, setScopeTab] = useState(defaultScopeTab);
     const [statusFilter, setStatusFilter] = useState('all');
     const [categoryFilter, setCategoryFilter] = useState('all');
     const [reportedForFilter, setReportedForFilter] = useState('all');
@@ -74,7 +74,7 @@ export const IssuesScreen = ({ language, user, issues, selectedDistrictFilter, o
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-bold text-white">
+              <h2 className="text-xl font-bold text-slate-900">
                 {isAdmin
             ? language === 'te'
                 ? `${mandalOrCityName} మండల సమస్యలు`
@@ -98,7 +98,7 @@ export const IssuesScreen = ({ language, user, issues, selectedDistrictFilter, o
                   </span>
                 </Badge>)}
             </div>
-            <p className="mt-0.5 text-xs text-dark-200">
+            <p className="mt-0.5 text-xs text-slate-500">
               {isAdmin
             ? language === 'te'
                 ? 'మీ మండల / మున్సిపల్ పరిధిలో ఉన్న అన్ని సమస్యలు'
@@ -113,7 +113,7 @@ export const IssuesScreen = ({ language, user, issues, selectedDistrictFilter, o
             </p>
           </div>
 
-          <div className="inline-flex gap-1.5 rounded-xl border border-dark-450/70 bg-dark-800/75 p-1">
+          <div className="inline-flex gap-1.5 rounded-xl border border-slate-200 bg-slate-100 p-1">
             <Button variant={scopeTab === 'all' ? 'filled' : 'flat'} color={scopeTab === 'all' ? 'primary' : 'neutral'} className="px-3.5 py-1.5 text-xs" onClick={() => setScopeTab('all')}>
               {isAdmin
             ? language === 'te'
@@ -180,8 +180,8 @@ export const IssuesScreen = ({ language, user, issues, selectedDistrictFilter, o
       </Card>
 
       {filteredIssues.length === 0 ? (<Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <Filter className="size-8 text-dark-300"/>
-          <h3 className="text-base font-semibold text-white">
+          <Filter className="size-8 text-slate-400"/>
+          <h3 className="text-base font-semibold text-slate-900">
             {language === 'te'
                 ? 'సరిపోయే సమస్యలు ఏవీ లేవు'
                 : 'No matching issues found'}
@@ -221,23 +221,23 @@ export const IssuesScreen = ({ language, user, issues, selectedDistrictFilter, o
                         : t.urban}
                       </Badge>
                     </div>
-                    <span className="text-xs font-bold text-dark-300">
+                    <span className="text-xs font-bold text-slate-500">
                       {issue.id}
                     </span>
                   </div>
 
                   <div>
-                    <h3 className="text-base font-bold text-white">
+                    <h3 className="text-base font-bold text-slate-900">
                       {issue.title}
                     </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-dark-200">
+                    <p className="mt-1 text-sm leading-relaxed text-slate-600">
                       {issue.description}
                     </p>
                   </div>
 
-                  <div className="space-y-1 text-xs text-dark-300">
+                  <div className="space-y-1 text-xs text-slate-500">
                     <div className="flex items-center gap-1.5">
-                      <MapPin className="size-3.5 shrink-0 text-info-lighter"/>
+                      <MapPin className="size-3.5 shrink-0 text-blue-600"/>
                       <span>
                         {leaf},{' '}
                         {getLocationName(issue.location.districtId, language)} (
@@ -245,11 +245,11 @@ export const IssuesScreen = ({ language, user, issues, selectedDistrictFilter, o
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <Building2 className="size-3.5 shrink-0 text-secondary-lighter"/>
+                      <Building2 className="size-3.5 shrink-0 text-sky-600"/>
                       <span>{authority}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <UserCheck className="size-3.5 shrink-0 text-success-lighter"/>
+                      <UserCheck className="size-3.5 shrink-0 text-emerald-600"/>
                       <span>
                         {issue.anonymous
                         ? language === 'te'

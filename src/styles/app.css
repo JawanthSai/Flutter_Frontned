@@ -165,7 +165,7 @@
 
   .form-input,
   .form-textarea {
-    @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-start text-sm text-slate-900 placeholder:text-slate-400;
+    @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-start text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100 dark:placeholder:text-slate-400;
   }
 
   .form-textarea {
@@ -177,7 +177,7 @@
   }
 
   .form-select {
-    @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-start text-sm text-slate-900;
+    @apply rounded-lg border border-slate-300 bg-white px-3 py-2 text-start text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100;
   }
 
   .form-checkbox {
@@ -223,7 +223,7 @@
   }
 
   .timeline-item:not(:last-child)::before {
-    @apply bg-slate-200;
+    @apply bg-slate-200 dark:bg-slate-700;
   }
 
   .timeline-item:last-child {
@@ -231,7 +231,7 @@
   }
 
   .timeline-item:last-child::before {
-    @apply bg-linear-to-b from-slate-200 to-transparent;
+    @apply bg-linear-to-b from-slate-200 to-transparent dark:from-slate-700;
   }
 }
 
@@ -247,7 +247,7 @@
 }
 
 /* =========================================
-   Light Government AP Map Backdrop (Login / Interactive Map)
+   Restored Original Animated Andhra Pradesh Map Background
    ========================================= */
 .ap-map-backdrop {
   position: fixed;
@@ -256,9 +256,9 @@
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(circle at 72% 30%, rgba(37, 99, 235, 0.08), transparent 52%),
-    radial-gradient(circle at 22% 72%, rgba(14, 165, 233, 0.09), transparent 50%),
-    linear-gradient(135deg, #f8fafc 0%, #eff6ff 52%, #f1f5f9 100%);
+    radial-gradient(circle at 75% 32%, rgba(56, 189, 248, 0.16), transparent 50%),
+    radial-gradient(circle at 22% 72%, rgba(99, 102, 241, 0.18), transparent 50%),
+    linear-gradient(135deg, #050a16 0%, #0d1528 52%, #060b18 100%);
 }
 
 .ap-map-backdrop.ap-map-interactive {
@@ -277,9 +277,19 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(37, 99, 235, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(37, 99, 235, 0.045) 1px, transparent 1px);
+    linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
   background-size: 48px 48px;
+  animation: gridDrift 28s linear infinite;
+}
+
+@keyframes gridDrift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 48px 48px;
+  }
 }
 
 .ap-svg-stage {
@@ -289,7 +299,7 @@
   align-items: center;
   justify-content: center;
   padding: 2.5rem 1.25rem;
-  opacity: 0.95;
+  opacity: 0.92;
   transition: transform 0.6s ease, opacity 0.4s ease, padding 0.4s ease;
 }
 
@@ -309,7 +319,7 @@
   width: min(1150px, 98vw);
   height: min(820px, 88vh);
   overflow: visible;
-  filter: drop-shadow(0 12px 28px rgba(37, 99, 235, 0.14));
+  filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.25));
 }
 
 .ap-state-silhouette {
@@ -319,10 +329,10 @@
 @keyframes stateBreathe {
   0%,
   100% {
-    fill-opacity: 0.85;
+    fill-opacity: 0.78;
   }
   50% {
-    fill-opacity: 0.96;
+    fill-opacity: 0.94;
   }
 }
 
@@ -361,7 +371,7 @@
 @keyframes radarPulse {
   0% {
     transform: scale(0.45);
-    opacity: 0.85;
+    opacity: 0.92;
   }
   100% {
     transform: scale(2.1);
@@ -370,7 +380,7 @@
 }
 
 .ap-region-label {
-  fill: rgba(30, 58, 138, 0.18);
+  fill: rgba(226, 232, 240, 0.2);
   font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.22em;
@@ -383,16 +393,16 @@
 }
 
 .ap-district-label {
-  fill: #0f172a;
+  fill: rgba(241, 245, 249, 0.92);
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 600;
   paint-order: stroke;
-  stroke: rgba(255, 255, 255, 0.95);
-  stroke-width: 3.2px;
+  stroke: rgba(5, 10, 22, 0.9);
+  stroke-width: 3px;
 }
 
 .ap-district-label.is-selected {
-  fill: #1d4ed8;
+  fill: #ffffff;
   font-size: 12.5px;
   font-weight: 800;
 }
@@ -405,12 +415,12 @@
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  padding: 0.7rem 1rem;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid #cbd5e1;
-  backdrop-filter: blur(12px);
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+  padding: 0.65rem 0.95rem;
+  border-radius: 14px;
+  background: rgba(15, 23, 41, 0.88);
+  border: 1px solid rgba(41, 56, 89, 0.85);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
 }
 
 .ap-callout-dot {
@@ -422,16 +432,16 @@
 .ap-callout-title {
   font-size: 0.88rem;
   font-weight: 700;
-  color: #0f172a;
+  color: #ffffff;
 }
 
 .ap-callout-sub {
-  color: #64748b;
+  color: #94a3b8;
   font-weight: 500;
 }
 
 .ap-callout-meta {
   font-size: 0.75rem;
-  color: #2563eb;
+  color: #38bdf8;
   font-weight: 600;
 }

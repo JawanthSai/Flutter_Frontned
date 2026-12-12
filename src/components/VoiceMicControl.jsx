@@ -182,7 +182,7 @@ export const VoiceMicControl = ({
 
       {/* Consent checkbox only if browser lacks Web Speech API and a fallback endpoint exists */}
       {!isWebSpeechSupported && isFallbackAvailable && (
-        <div className="rounded-lg border border-dark-500 bg-dark-900/70 p-2.5 text-xs text-dark-200">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-700">
           <Checkbox
             checked={fallbackConsentGranted}
             color="primary"
@@ -198,12 +198,12 @@ export const VoiceMicControl = ({
 
       {/* Live status feedback */}
       {isListening && (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-error/40 bg-error/10 px-3 py-2 text-xs text-dark-50">
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-slate-800">
           <div className="flex items-center gap-2">
-            <span className="size-2 animate-ping rounded-full bg-error-light" />
+            <span className="size-2 animate-ping rounded-full bg-red-500" />
             <span>
               {interimText ? (
-                <span className="italic text-white">“{interimText}”</span>
+                <span className="italic font-medium text-slate-900">“{interimText}”</span>
               ) : status === 'requesting' ? (
                 uiLanguage === 'te'
                   ? 'మైక్రోఫోన్ అనుమతి కోసం వేచి ఉంది...'
@@ -219,7 +219,7 @@ export const VoiceMicControl = ({
       )}
 
       {status === 'success' && (
-        <div className="flex items-center gap-1.5 rounded-lg border border-success/35 bg-success/10 px-3 py-1.5 text-xs text-success-lighter">
+        <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-700">
           <CheckCircle2 className="size-3.5 shrink-0" />
           <span>
             {uiLanguage === 'te'
@@ -230,7 +230,7 @@ export const VoiceMicControl = ({
       )}
 
       {status === 'error' && errorMessage && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning/15 px-3 py-2 text-xs text-warning-lighter">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
           <div className="flex items-center gap-2">
             <AlertCircle className="size-4 shrink-0" />
             <span>{errorMessage}</span>

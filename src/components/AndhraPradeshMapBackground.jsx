@@ -106,25 +106,26 @@ export const AndhraPradeshMapBackground = ({ language, issues, selectedDistrictI
         <svg viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid meet" className="ap-svg-map">
           <defs>
             <linearGradient id="apBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#dbeafe" stopOpacity="0.88"/>
-              <stop offset="50%" stopColor="#e0f2fe" stopOpacity="0.82"/>
-              <stop offset="100%" stopColor="#eff6ff" stopOpacity="0.92"/>
+              <stop offset="0%" stopColor="#1e1b4b" stopOpacity="0.82"/>
+              <stop offset="48%" stopColor="#312e81" stopOpacity="0.68"/>
+              <stop offset="100%" stopColor="#0f172a" stopOpacity="0.86"/>
             </linearGradient>
 
             <linearGradient id="apBorderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#2563eb"/>
-              <stop offset="50%" stopColor="#0ea5e9"/>
-              <stop offset="100%" stopColor="#1d4ed8"/>
+              <stop offset="0%" stopColor="#38bdf8"/>
+              <stop offset="35%" stopColor="#c084fc"/>
+              <stop offset="70%" stopColor="#f472b6"/>
+              <stop offset="100%" stopColor="#2dd4bf"/>
             </linearGradient>
 
             <linearGradient id="apArcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#2563eb" stopOpacity="0.8"/>
-              <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0.8"/>
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.9"/>
+              <stop offset="100%" stopColor="#f472b6" stopOpacity="0.9"/>
             </linearGradient>
 
             <radialGradient id="bayOfBengalGlow" cx="76%" cy="55%" r="48%">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.16"/>
-              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0"/>
+              <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.22"/>
+              <stop offset="100%" stopColor="#0ea5e9" stopOpacity="0"/>
             </radialGradient>
           </defs>
 
@@ -138,7 +139,7 @@ export const AndhraPradeshMapBackground = ({ language, issues, selectedDistrictI
           <path d={AP_STATE_PATH} fill="url(#apBodyGrad)" stroke="url(#apBorderGrad)" strokeWidth="3.2" strokeLinejoin="round" className="ap-state-silhouette"/>
 
           {/* Animated traveling light pulse along the AP state perimeter */}
-          <path d={AP_STATE_PATH} fill="none" stroke="#1d4ed8" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="110 1850" className="ap-perimeter-runner"/>
+          <path d={AP_STATE_PATH} fill="none" stroke="#f8fafc" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="110 1850" className="ap-perimeter-runner"/>
 
           {/* Internal region curves (Rayalaseema / Coastal / North Andhra) */}
           {AP_REGION_DIVIDERS.map((d, i) => (<path key={i} d={d} fill="none" stroke="#94a3b8" strokeOpacity="0.24" strokeWidth="1.5" strokeDasharray="6 6"/>))}
@@ -191,7 +192,7 @@ export const AndhraPradeshMapBackground = ({ language, issues, selectedDistrictI
                 {(dist.hub || hasIssues || isSelected) && (<circle r={isSelected ? 22 : 15} fill="none" stroke={dist.color} strokeWidth={isSelected ? 2.2 : 1.5} className="ap-pulse-ring" style={{ animationDelay: `${(idx % 7) * 0.4}s` }}/>)}
 
                 {/* District center beacon */}
-                <circle r={isSelected ? 7.5 : dist.hub ? 5.2 : 3.6} fill={isSelected ? '#1d4ed8' : dist.color} stroke="#ffffff" strokeWidth="1.8"/>
+                <circle r={isSelected ? 7.5 : dist.hub ? 5.2 : 3.6} fill={isSelected ? '#ffffff' : dist.color} stroke="#0f172a" strokeWidth="1.5"/>
 
                 {/* Issue count badge on map */}
                 {stats && stats.total > 0 && (<g transform="translate(10, -12)">

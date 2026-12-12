@@ -54,10 +54,10 @@ export const ChainedLocationPicker = ({ language, value, onChange, onDistrictHig
     const isPincodeValid = value.pincode === '' || /^[1-9][0-9]{5}$/.test(value.pincode);
     return (<div className="space-y-4">
       {allowTypeSwitch && (<div>
-          <span className="mb-1.5 block text-xs font-semibold text-dark-100">
+          <span className="mb-1.5 block text-xs font-semibold text-slate-700">
             {t.userType}
           </span>
-          <div className="inline-flex gap-2 rounded-xl border border-dark-450/70 bg-dark-800/70 p-1">
+          <div className="inline-flex gap-2 rounded-xl border border-slate-200 bg-slate-100 p-1">
             <Button variant={value.locationType === 'rural' ? 'filled' : 'flat'} color={value.locationType === 'rural' ? 'secondary' : 'neutral'} className="px-4 py-1.5 text-xs" onClick={() => handleTypeChange('rural')}>
               {t.rural}
             </Button>
