@@ -300,9 +300,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2.5rem 1rem;
+  padding: 2.5rem 1.25rem;
   opacity: 0.92;
-  transition: transform 0.6s ease, opacity 0.4s ease;
+  transition: transform 0.6s ease, opacity 0.4s ease, padding 0.4s ease;
+}
+
+@media (min-width: 1024px) {
+  .ap-map-split-auth .ap-svg-stage {
+    padding-right: 456px;
+    padding-left: 2rem;
+  }
 }
 
 .ap-map-interactive .ap-svg-stage {
